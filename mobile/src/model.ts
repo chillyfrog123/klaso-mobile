@@ -111,6 +111,60 @@ export function lessonCards(lessons: Lesson[]) {
   });
   return cards.filter(({ lesson }) => !paired.has(lesson));
 }
+
+const schoolClockFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Warsaw",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+export function timetableClock(now = new Date()) {
+  const { year, month, day, hour, minute } = Object.fromEntries(
+    schoolClockFormat.formatToParts(now).map(({ type, value }) => [type, value]),
+  );
+  const date = `${year}-${month}-${day}`;
+  return {
+    date,
+    dayIndex: (new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7,
+    time: `${hour}:${minute}`,
+    minutes: Number(hour) * 60 + Number(minute),
+  };
+}
+
+function lessonMinutes(time: string) {
+  const match = /^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/.exec(time.trim());
+  if (!match || Number(match[1]) >= 24) return NaN;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+export function timetableMarker(
+  rows: ReturnType<typeof lessonCards>,
+  minutes: number,
+) {
+  const slots = rows.flatMap(({ lesson }, index) => {
+    const start = lessonMinutes(lesson.from);
+    const end = lessonMinutes(lesson.to);
+    return start < end ? [{ index, start, end, canceled: lesson.canceled }] : [];
+  });
+  const current = slots.filter(
+    ({ start, end }) => start <= minutes && minutes < end,
+  );
+  const slot = current.find(({ canceled }) => !canceled) ?? current[0];
+  if (slot) {
+    const progress = (minutes - slot.start) / (slot.end - slot.start);
+    return { index: slot.index, top: `${progress * 100}%` };
+  }
+  const next = slots.find(({ start }) => minutes < start);
+  if (next && slots.some(({ end }) => end <= minutes)) {
+    return { index: next.index, top: "calc(var(--lesson-gap) / -2)" };
+  }
+  return null;
+}
+
 export type Message = {
   id: string;
   title: string;
