@@ -48,6 +48,8 @@ import {
   addDays,
   keyFor,
   lessonCards,
+  timetableClock,
+  timetableMarker,
   band,
   attendanceDays,
   attendanceType,
@@ -180,11 +182,28 @@ function App() {
   const [demo, setDemo] = useState(false);
   const [ready, setReady] = useState(false);
   const [week, setWeek] = useState(monday());
-  const [day, setDay] = useState(Math.min((new Date().getDay() + 6) % 7, 6));
+  const [clock, setClock] = useState(timetableClock);
+  const [day, setDay] = useState(clock.dayIndex);
   const [viewWeek, setViewWeek] = useState(false);
   const timetableTouch = useRef<{ id: number; x: number; y: number } | null>(
     null,
   );
+  useEffect(() => {
+    if (tab !== "Timetable") return;
+    let timer: number;
+    const update = () => {
+      window.clearTimeout(timer);
+      const now = new Date();
+      setClock(timetableClock(now));
+      timer = window.setTimeout(update, 60_000 - (now.getTime() % 60_000));
+    };
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [tab]);
   const [semester, setSemester] = useState(0);
   const [gradeView, setGradeView] = useState<
     "all" | "newSinceLogin" | "newThisWeek"
@@ -755,8 +774,9 @@ function App() {
             <button
               className="text-button"
               onClick={() => {
-                setWeek(monday());
-                setDay((new Date().getDay() + 6) % 7);
+                const now = new Date();
+                setWeek(monday(now));
+                setDay(timetableClock(now).dayIndex);
               }}
             >
               {t("today")}
@@ -798,6 +818,8 @@ function App() {
           <div className={viewWeek ? "days week-view" : "days"}>
             {days.map((d, i) => {
               const rows = lessonCards(lessons.filter((l) => l.date === d));
+              const marker =
+                d === clock.date ? timetableMarker(rows, clock.minutes) : null;
               return (
                 <section
                   key={d}
@@ -816,37 +838,50 @@ function App() {
                       <p>{t("noLessons")}</p>
                     </div>
                   ) : (
-                    rows.map(({ lesson, previous, change }, index) =>
-                      previous ? (
-                        <div className="lesson-change" key={index}>
-                          {lessonCard(
-                            previous,
-                            change === "substitution"
-                              ? "substitution"
-                              : "canceled",
-                            "previousLesson",
-                            previous.date !== lesson.date,
+                    <div className="day-lessons">
+                      {rows.map(({ lesson, previous, change }, index) => (
+                        <div className="lesson-row" key={index}>
+                          {previous ? (
+                            <div className="lesson-change">
+                              {lessonCard(
+                                previous,
+                                change === "substitution"
+                                  ? "substitution"
+                                  : "canceled",
+                                "previousLesson",
+                                previous.date !== lesson.date,
+                              )}
+                              <ArrowRight size={16} aria-hidden="true" />
+                              {lessonCard(
+                                lesson,
+                                change === "substitution" ? "substitution" : "",
+                                "newLesson",
+                              )}
+                            </div>
+                          ) : (
+                            lessonCard(
+                              lesson,
+                              lesson.canceled
+                                ? "canceled"
+                                : lesson.substitution
+                                  ? "substitution"
+                                  : "",
+                            )
                           )}
-                          <ArrowRight size={16} aria-hidden="true" />
-                          {lessonCard(
-                            lesson,
-                            change === "substitution" ? "substitution" : "",
-                            "newLesson",
+                          {marker?.index === index && (
+                            <div
+                              className="timetable-now"
+                              style={{ top: marker.top }}
+                            >
+                              <time dateTime={clock.time}>
+                                <span className="sr-only">{t("currentTime")} </span>
+                                {clock.time}
+                              </time>
+                            </div>
                           )}
                         </div>
-                      ) : (
-                        <React.Fragment key={index}>
-                          {lessonCard(
-                            lesson,
-                            lesson.canceled
-                              ? "canceled"
-                              : lesson.substitution
-                                ? "substitution"
-                                : "",
-                          )}
-                        </React.Fragment>
-                      ),
-                    )
+                      ))}
+                    </div>
                   )}
                 </section>
               );

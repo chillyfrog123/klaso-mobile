@@ -519,6 +519,48 @@ main {
 .inactive-day {
   display: none;
 }
+.day-lessons {
+  --lesson-gap: 6px;
+  display: grid;
+  gap: var(--lesson-gap);
+}
+.lesson-row {
+  position: relative;
+  min-width: 0;
+}
+.lesson-row > .lesson-card,
+.lesson-row > .lesson-change {
+  margin: 0;
+}
+.timetable-now {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+  color: #e11d48;
+  pointer-events: none;
+}
+.timetable-now::before {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: currentColor;
+}
+.timetable-now time {
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: #be123c;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-mode="dark"] .timetable-now {
+  color: #fb7185;
+}
 .lesson-card {
   width: 100%;
   text-align: left;

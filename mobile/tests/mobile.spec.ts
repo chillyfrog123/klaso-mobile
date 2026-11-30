@@ -133,6 +133,42 @@ test("timetable, full-day attendance filtering, inbox and notices", async ({
     "Zapraszamy",
   );
 });
+test("the timetable clock moves through today's lessons and breaks", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-11-09T07:14:00Z") });
+  await page.clock.pauseAt(new Date("2026-11-09T07:15:00Z"));
+  await demo(page);
+  await page.getByRole("button", { name: "Timetable", exact: true }).click();
+
+  const column = page.locator(".day-column:not(.inactive-day)");
+  const rows = column.locator(".lesson-row");
+  const marker = column.locator(".timetable-now");
+  await expect(rows.first().locator(".timetable-now time")).toHaveAttribute(
+    "datetime",
+    "08:15",
+  );
+  const firstPosition = (await marker.boundingBox())!.y;
+  await page.clock.runFor(60_000);
+  await expect(marker.locator("time")).toHaveText("Current time 08:16");
+  expect((await marker.boundingBox())!.y).toBeGreaterThan(firstPosition);
+
+  await page.clock.fastForward(29 * 60_000);
+  await expect(rows.nth(1).locator(".timetable-now time")).toHaveAttribute(
+    "datetime",
+    "08:45",
+  );
+  expect((await marker.boundingBox())!.y).toBeLessThan(
+    (await rows.nth(1).boundingBox())!.y,
+  );
+  await page.locator(".day-picker button").nth(1).click();
+  await expect(page.locator(".timetable-now:visible")).toHaveCount(0);
+  await page.locator(".day-picker button").first().click();
+  await expect(marker).toBeVisible();
+  await page.clock.fastForward(5 * 60 * 60_000);
+  await expect(marker).toHaveCount(0);
+});
+
 test("touch swipes move one timetable day across the week boundary", async ({
   page,
 }) => {
