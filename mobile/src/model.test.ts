@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   band,
   attendanceDays,
+  attendanceType,
+  attendanceSummary,
+  type Attendance,
   RequestGate,
   keyFor,
   gradeKeys,
@@ -44,6 +47,35 @@ it("matches any attendance type but retains the entire day", () => {
   expect(attendanceDays(items, [2])[0][1]).toHaveLength(2);
   expect(attendanceDays(items, [])).toEqual([]);
 });
+const entry = (subject: string, kind: string, present: boolean | null = null): Attendance =>
+  ({ date: "2026-11-09", lesson: "1", subject, kind, present });
+
+it("recognizes compact and alternate attendance statuses before generic presence", () => {
+  expect(attendanceType(entry("A", " NU. ", true))).toBe(2);
+  expect(attendanceType(entry("A", "U"))).toBe(2);
+  expect(attendanceType(entry("A", "zw.", true))).toBe(3);
+  expect(attendanceType(entry("A", "Nieobecność nie usprawiedliwiona"))).toBe(1);
+  expect(attendanceType(entry("A", "Excused"))).toBe(2);
+  expect(attendanceType(entry("A", "Typ #55", false))).toBe(5);
+  expect(attendanceDays([entry("A", "ZW."), entry("A", "NU.")], [2, 3])).toHaveLength(1);
+});
+
+it("counts recorded lessons together and supports exactly two subject orders", () => {
+  const rows = [
+    entry("Math", "NU"), entry("Math", "N"), entry("Math", "S"),
+    entry("Math", "ZW."), entry("Art", "O"), entry("Art", "nieznany"),
+    entry("Music", "Z"), entry("—", "O"),
+  ];
+  const initial = attendanceSummary(rows, "default");
+  expect(initial.overall).toEqual({ present: 3, total: 5, percent: 60 });
+  expect(initial.subjects.map((row) => [row.subject, row.percent])).toEqual([
+    ["Math", 100 / 3], ["Art", 100], ["Music", null],
+  ]);
+  expect(attendanceSummary(rows, "highest").subjects.map((row) => row.subject))
+    .toEqual(["Art", "Math", "Music"]);
+  expect(attendanceSummary([], "default").overall.percent).toBeNull();
+});
+
 it("rejects stale responses across requests and accounts", () => {
   const g = new RequestGate();
   const old = g.begin("Grades");

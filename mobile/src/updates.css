@@ -463,3 +463,50 @@
     }
   }
 }
+
+.attendance-summary {
+  margin-bottom: 8px;
+}
+.attendance-summary-total,
+.attendance-summary-sort,
+.attendance-summary li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.attendance-summary-total h2,
+.attendance-summary p {
+  margin: 0;
+}
+.attendance-summary p {
+  font-size: 0.85em;
+}
+.attendance-summary details {
+  margin-top: 8px;
+}
+.attendance-summary summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.attendance-summary-sort {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.attendance-summary-sort select {
+  max-width: 100%;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+.attendance-summary ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.attendance-summary li {
+  padding-block: 4px;
+}
+.attendance-summary li strong {
+  white-space: nowrap;
+}

@@ -53,6 +53,8 @@ import {
   band,
   attendanceDays,
   attendanceType,
+  attendanceSummary,
+  type AttendanceOrder,
   RequestGate,
   gradeKeys,
   gradesThisWeek,
@@ -211,6 +213,7 @@ function App() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState([0, 1, 2, 3, 4, 5]);
+  const [attendanceOrder, setAttendanceOrder] = useState<AttendanceOrder>("default");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Label | null>(null);
   const [detailError, setDetailError] = useState<Label | null>(null);
@@ -1109,8 +1112,49 @@ function App() {
         ? ["O", "N", "NU", "Z", "S", "?"]
         : ["P", "A", "EA", "R", "L", "?"];
     const days = attendanceDays(items, filters);
+    const summary = attendanceSummary(items, attendanceOrder);
+    const formatter = new Intl.NumberFormat(lang, {
+      style: "percent",
+      maximumFractionDigits: 1,
+    });
+    const percentage = (value: number | null) =>
+      value === null ? "—" : formatter.format(value / 100);
     return (
       <>
+        <section className="card attendance-summary" aria-labelledby="attendance-summary-heading">
+          <div className="attendance-summary-total">
+            <h2 id="attendance-summary-heading">{t("attendanceOverall")}</h2>
+            <strong>{percentage(summary.overall.percent)}</strong>
+          </div>
+          <p>{summary.overall.present}/{summary.overall.total} · {t("attendanceRecorded")}</p>
+          <details>
+            <summary>{t("attendanceBySubject")}</summary>
+            {summary.subjects.length > 0 ? (
+              <>
+                <label className="attendance-summary-sort">
+                  {t("attendanceOrder")}
+                  <select
+                    value={attendanceOrder}
+                    onChange={(event) =>
+                      setAttendanceOrder(event.currentTarget.value === "highest" ? "highest" : "default")
+                    }
+                  >
+                    <option value="default">{t("attendanceOrderDefault")}</option>
+                    <option value="highest">{t("attendanceOrderHighest")}</option>
+                  </select>
+                </label>
+                <ul>
+                  {summary.subjects.map((row) => (
+                    <li key={row.subject}>
+                      <span>{row.subject}</span>
+                      <strong>{percentage(row.percent)}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : <p>{t("attendanceNoSubjects")}</p>}
+          </details>
+        </section>
         <button
           className="secondary attendance-filter-trigger"
           aria-haspopup="dialog"

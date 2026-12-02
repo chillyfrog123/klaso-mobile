@@ -299,19 +299,58 @@ export function band(value: string) {
   return n >= 6 ? "excellent" : n >= 5 ? "high" : n >= 2.75 ? "middle" : "low";
 }
 export function attendanceType(a: Attendance) {
-  const s = a.kind
+  const name = a.kind
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replaceAll("ł", "l");
-  if (s.includes("spozn") || s === "s" || s === "late") return 4;
-  if (s === "z" || s.includes("zwoln") || s === "released") return 3;
-  if (s.includes("nieuspraw")) return 1;
-  if (s === "nu" || s.includes("uspraw") || s === "excused absence") return 2;
-  if (s === "n" || s.includes("nieobecn") || s === "absent") return 1;
-  if (s === "o" || s.includes("obecn") || a.present === true) return 0;
+    .replaceAll("ł", "l")
+    .trim();
+  const compact = name.replace(/[^a-z0-9]/g, "");
+  if (name.includes("spozn") || ["s", "late", "tardy"].includes(compact)) return 4;
+  if (name.includes("zwoln") || ["z", "zw", "released", "exempt", "exempted"].includes(compact)) return 3;
+  if (compact.includes("nieuspraw") || compact.includes("unexcused")) return 1;
+  if (name.includes("uspraw") || ["nu", "u", "ea", "excused", "excusedabsence", "absenceexcused"].includes(compact)) return 2;
+  if (name.includes("nieobecn") || ["n", "a", "absent", "absence"].includes(compact)) return 1;
+  if (name.includes("obecn") || ["o", "p", "present"].includes(compact) || a.present === true) return 0;
   return 5;
 }
+
+export type AttendanceOrder = "default" | "highest";
+type AttendanceCounts = { present: number; total: number };
+
+export function attendanceSummary(items: Attendance[], order: AttendanceOrder) {
+  const overall: AttendanceCounts = { present: 0, total: 0 };
+  const perSubject = new Map<string, AttendanceCounts>();
+  for (const item of items) {
+    const subject = item.subject.trim();
+    const counts = subject && !/^[-–—]+$/.test(subject)
+      ? perSubject.get(subject) ?? { present: 0, total: 0 }
+      : undefined;
+    if (counts) perSubject.set(subject, counts);
+    const type = attendanceType(item);
+    if (type === 3 || type === 5) continue;
+    const attended = type === 0 || type === 4 ? 1 : 0;
+    overall.total++;
+    overall.present += attended;
+    if (counts) {
+      counts.total++;
+      counts.present += attended;
+    }
+  }
+  const percentage = (counts: AttendanceCounts) => ({
+    ...counts,
+    percent: counts.total ? (100 * counts.present) / counts.total : null,
+  });
+  const subjects = Array.from(perSubject, ([subject, counts]) => ({
+    subject,
+    ...percentage(counts),
+  }));
+  if (order === "highest") {
+    subjects.sort((a, b) => (b.percent ?? -1) - (a.percent ?? -1));
+  }
+  return { overall: percentage(overall), subjects };
+}
+
 export function attendanceDays(items: Attendance[], selected: number[]) {
   const days: Record<string, Attendance[]> = {};
   for (const a of items) (days[a.date.slice(0, 10)] ??= []).push(a);

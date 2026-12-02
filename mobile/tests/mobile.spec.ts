@@ -328,3 +328,27 @@ test("custom choices, dark theme, averages before behaviour and blue sixes", asy
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
 });
+
+test("attendance summary offers two orders and shows excused and released lessons", async ({
+  page,
+}) => {
+  await demo(page);
+  await page.getByRole("button", { name: "Attendance", exact: true }).click();
+  const summary = page.getByRole("region", { name: "Overall attendance" });
+  await expect(summary.locator(".attendance-summary-total strong")).toHaveText(/%$/);
+  await summary.getByText("Attendance by subject", { exact: true }).click();
+  const order = summary.getByRole("combobox", { name: "Subject order" });
+  await expect(order.locator("option")).toHaveText(["Default order", "Highest to lowest"]);
+  const rows = summary.locator("li");
+  const defaultOrder = await rows.allTextContents();
+  expect(defaultOrder.length).toBeGreaterThan(1);
+  await order.selectOption("highest");
+  const percentages = (await rows.locator("strong").allTextContents()).map(text =>
+    text === "—" ? -1 : Number.parseFloat(text),
+  );
+  expect(percentages).toEqual([...percentages].sort((a, b) => b - a));
+  await order.selectOption("default");
+  expect(await rows.allTextContents()).toEqual(defaultOrder);
+  await expect(page.locator(".attendance-row .type-2").first()).toBeVisible();
+  await expect(page.locator(".attendance-row .type-3").first()).toBeVisible();
+});
