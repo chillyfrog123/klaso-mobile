@@ -352,3 +352,23 @@ test("attendance summary offers two orders and shows excused and released lesson
   await expect(page.locator(".attendance-row .type-2").first()).toBeVisible();
   await expect(page.locator(".attendance-row .type-3").first()).toBeVisible();
 });
+
+test("attendance strip keeps explicit school codes before the details are opened", async ({ page }) => {
+  const fixture = JSON.parse(readFileSync("src/demo.json", "utf8"));
+  fixture.Attendance.Attendance = [
+    { date: "2026-11-09", lesson: "1", subject: "Matematyka", kind: "Nieobecno\u015b\u0107 (NU)", present: false },
+    { date: "2026-11-09", lesson: "2", subject: "Matematyka", kind: "Nieobecno\u015b\u0107 (Z)", present: false },
+    { date: "2026-11-09", lesson: "3", subject: "Matematyka", kind: "Nieobecno\u015b\u0107", present: false },
+  ];
+  await page.route(/\/src\/demo\.json(?:\?.*)?$/, (route) =>
+    route.fulfill({ contentType: "application/javascript", body: "export default " + JSON.stringify(fixture) }),
+  );
+  await page.addInitScript(() => localStorage.setItem("language", "pl"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Profil", exact: true }).first().click();
+  await page.getByRole("button", { name: "Otw\u00f3rz demo offline" }).click();
+  await page.getByRole("button", { name: "Frekwencja", exact: true }).click();
+  await expect(page.locator(".attendance-row .attendance-code")).toHaveText(["NU", "Z", "N"]);
+  await page.locator(".attendance-row").nth(1).click();
+  await expect(page.getByRole("dialog")).toContainText("Nieobecno\u015b\u0107 (Z)");
+});

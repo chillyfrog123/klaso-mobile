@@ -307,9 +307,12 @@ export function attendanceType(a: Attendance) {
     .trim();
   const compact = name.replace(/[^a-z0-9]/g, "");
   if (name.includes("spozn") || ["s", "late", "tardy"].includes(compact)) return 4;
-  if (name.includes("zwoln") || ["z", "zw", "released", "exempt", "exempted"].includes(compact)) return 3;
-  if (compact.includes("nieuspraw") || compact.includes("unexcused")) return 1;
-  if (name.includes("uspraw") || ["nu", "u", "ea", "excused", "excusedabsence", "absenceexcused"].includes(compact)) return 2;
+  // Preserve an explicit school code at the end of a generic absence label.
+  const suffix = compact.includes("nieobecn") ? name.match(/(?:^|[^a-z0-9])([a-z]+)\.?\s*[\])]?$/)?.[1] : undefined;
+  const code = suffix ?? compact;
+  if (name.includes("zwoln") || ["z", "zw", "released", "exempt", "exempted"].includes(code)) return 3;
+  if (compact.includes("nieuspraw") || compact.includes("unexcused") || code === "nieusp") return 1;
+  if (name.includes("uspraw") || ["nu", "u", "usp", "ea", "excused", "excusedabsence", "absenceexcused"].includes(code)) return 2;
   if (name.includes("nieobecn") || ["n", "a", "absent", "absence"].includes(compact)) return 1;
   if (name.includes("obecn") || ["o", "p", "present"].includes(compact) || a.present === true) return 0;
   return 5;

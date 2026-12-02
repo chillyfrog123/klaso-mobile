@@ -255,3 +255,12 @@ describe("grades dated in the current school week", () => {
     ).toEqual(["2026-02-23", "2026-03-01"]);
   });
 });
+
+it("keeps the explicit school status when the exported label also says absence", () => {
+  expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 (NU)", false))).toBe(2);
+  expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 (usp.)", false))).toBe(2);
+  expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 (Z)", false))).toBe(3);
+  expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 (zw.)", false))).toBe(3);
+  expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 (nieusp.)", false))).toBe(1);
+  expect(attendanceType(entry("A", "N", false))).toBe(1);
+});
