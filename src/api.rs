@@ -1,7 +1,8 @@
+use crate::calendar;
 use crate::data::{self, Attendance, Grade, Notice, Payload, Section};
 use crate::i18n::{tr, trf};
 use anyhow::{bail, Context, Result};
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use reqwest::{
     blocking::{Client, Response},
     cookie::{CookieStore, Jar},
@@ -119,6 +120,15 @@ impl std::fmt::Display for SessionExpired {
     }
 }
 impl std::error::Error for SessionExpired {}
+#[derive(Debug)]
+struct ModuleDenied(&'static str);
+impl std::fmt::Display for ModuleDenied {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+impl std::error::Error for ModuleDenied {}
+
 fn retry_expired<T>(
     mut request: impl FnMut() -> Result<T>,
     renew: impl FnOnce() -> Result<()>,
@@ -461,10 +471,10 @@ impl Session {
             let status = response.status();
             let text = response.text().unwrap_or_default();
             if text.to_ascii_lowercase().contains("insufficient scopes") {
-                bail!(tr!(
+                return Err(ModuleDenied(tr!(
                     "Konto nie ma uprawnień do tych danych.",
                     "This account does not have permission to access this data."
-                ));
+                )).into());
             }
             if status.as_u16() == 403
                 && self
@@ -473,10 +483,10 @@ impl Session {
                     .send()
                     .is_ok_and(|r| r.status().is_success())
             {
-                bail!(tr!(
+                return Err(ModuleDenied(tr!(
                     "Librus odmówił dostępu do tych danych (HTTP 403).",
                     "Librus denied access to this data (HTTP 403)."
-                ));
+                )).into());
             }
             self.authenticated.store(false, Ordering::Release);
             return Err(SessionExpired.into());
@@ -512,6 +522,99 @@ impl Session {
             }
             Err(_) => Vec::new(), // Missing optional descriptions fall back to explicit IDs.
         }
+    }
+
+    fn optional_calendar_request<T>(&self, result: Result<T>) -> Result<Option<T>> {
+        match result {
+            Ok(value) => Ok(Some(value)),
+            Err(error)
+                if error.is::<ModuleDenied>()
+                    || error.downcast_ref::<reqwest::Error>().and_then(reqwest::Error::status)
+                        == Some(reqwest::StatusCode::NOT_FOUND) =>
+            {
+                Ok(None)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    fn calendar(&self, date: NaiveDate) -> Result<Vec<calendar::CalendarEvent>> {
+        let month = calendar::month_start(date);
+        let agenda = self.collection("HomeWorks", "HomeWorks")?;
+        let categories = data::names(&self.lookup("HomeWorks/Categories", "Categories"));
+        let subjects = data::names(&self.lookup("Subjects", "Subjects"));
+        let prefix = format!("{:04}-{:02}-", month.year(), month.month());
+        let mut rows: Vec<_> = agenda.iter()
+            .filter_map(|row| calendar::agenda_event(row, &categories, &subjects))
+            .filter(|event| event.date.starts_with(&prefix))
+            .collect();
+
+        // Teacher absences are optional and only safe to display when Librus
+        // lists them in this student's calendar. Never load a school's entire
+        // teacher-absence feed or follow URLs furnished inside the response.
+        if let Some(calendars) = self.optional_calendar_request(self.collection("Calendars", "Calendars"))? {
+            let ids: HashSet<_> = calendars.iter().filter_map(calendar::resource_id).collect();
+            // The common case is a single student/class calendar. If the
+            // server lists several, only trust the exact current class id.
+            let calendar_id = if ids.len() == 1 {
+                ids.iter().next().cloned()
+            } else if ids.is_empty() {
+                None
+            } else {
+                self.optional_calendar_request(self.get("Classes"))?
+                    .and_then(|classes| calendar::resource_id(&classes["Class"]))
+                    .filter(|class| ids.contains(class))
+            };
+            if let Some(id) = calendar_id {
+                let path = format!("Calendars/{id}?year={}&month={}", month.year(), month.month());
+                if let Some(index) = self.optional_calendar_request(self.get(&path))? {
+                    let references = calendar::calendar_refs(&index, "TeacherFreeDays")?;
+                    if references.len() > 200 {
+                        bail!(tr!("Librus zwrócił zbyt wiele nieobecności nauczycieli.", "Librus returned too many teacher absences."));
+                    }
+                    if !references.is_empty() {
+                        let mut teachers = HashMap::new();
+                        let kinds = data::names(&self.lookup("TeacherFreeDays/Types", "Types"));
+                        for id in references {
+                            let path = format!("TeacherFreeDays/{id}");
+                            let detail = match self.get(&path) {
+                                Err(error) if error.is::<ModuleDenied>() => break,
+                                result => self.optional_calendar_request(result)?,
+                            };
+                            if let Some(detail) = detail {
+                                let Some(row) = calendar::teacher_detail(&detail, &id) else {
+                                    // Bad or stale detail must not hide the rest of the agenda.
+                                    continue;
+                                };
+                                let teacher = &row["Teacher"];
+                                if data::text(teacher, "Name").is_empty()
+                                    && data::text(teacher, "FirstName").is_empty()
+                                    && data::text(teacher, "LastName").is_empty()
+                                {
+                                    if let Some(teacher_id) = calendar::resource_id(&row["Teacher"]) {
+                                        if let std::collections::hash_map::Entry::Vacant(slot) =
+                                            teachers.entry(teacher_id.clone()) {
+                                            let path = format!("Users/{teacher_id}");
+                                            let user = self.optional_calendar_request(self.get(&path))?;
+                                            let name = user.as_ref().and_then(|user| user.get("User"))
+                                                .filter(|user| calendar::resource_id(user).as_deref() == Some(teacher_id.as_str()))
+                                                .map(|user| data::resolve(user, &HashMap::new(), ""))
+                                                .filter(|name| !name.starts_with(" #"))
+                                                .unwrap_or_default();
+                                            slot.insert(name);
+                                        }
+                                    }
+                                }
+                                rows.extend(calendar::teacher_events(row, &id, month, &teachers, &kinds));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rows.sort_by(|a, b| (&a.date, &a.start, &a.id).cmp(&(&b.date, &b.start, &b.id)));
+        rows.dedup_by(|a, b| a.id == b.id);
+        Ok(rows)
     }
 
     pub fn load(&self, section: Section, week: NaiveDate, page: usize) -> Result<Payload> {
@@ -686,6 +789,7 @@ impl Session {
                 rows.sort_by(|a, b| b.date.cmp(&a.date));
                 Ok(Payload::Notices(rows))
             }
+            Section::Calendar => Ok(Payload::Calendar(self.calendar(week)?)),
             Section::Timetable => {
                 let value = self.get(&format!("Timetables?weekStart={week}"))?;
                 let subjects = data::names(&self.lookup("Subjects", "Subjects"));

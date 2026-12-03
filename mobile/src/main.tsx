@@ -19,6 +19,8 @@ import {
   ArrowRight,
   BookOpen,
   SlidersHorizontal,
+  Settings,
+  CircleAlert,
   LogOut,
   Sparkles,
   Check,
@@ -62,6 +64,9 @@ import {
 } from "./model";
 import { SchoolSettings, useSchoolMonitor } from "./SchoolMonitor";
 import { Choice } from "./Choice";
+import { SchoolCalendar } from "./SchoolCalendar";
+import { calendarMonths, eventsForLesson, type CalendarEvent, type CalendarView } from "./schoolCalendarModel";
+import { useSchoolCalendar } from "./useSchoolCalendar";
 import { TextSelection, dismissTextSelection } from "./TextSelection";
 import {
   UpdateSettings,
@@ -72,6 +77,7 @@ import {
 import "./styles.css";
 import "./material.css";
 import "./updates.css";
+import "./calendar-integration.css";
 import { applyPlatformDesign } from "./design";
 applyPlatformDesign();
 const tabs: Tab[] = [
@@ -88,6 +94,15 @@ const icons = {
   Messages: Mail,
   Profile: UserRound,
 };
+const calendarCategories = {
+  test: "calendarTest",
+  quiz: "calendarQuiz",
+  homework: "calendarHomework",
+  teacher_absence: "calendarTeacherAbsence",
+  other: "calendarOther",
+} satisfies Record<CalendarEvent["category"], Label>;
+const calendarCategoryKeys = Object.keys(calendarCategories) as CalendarEvent["category"][];
+
 const accents = ["Cobalt", "Emerald", "Violet", "Amber"] as const;
 function preference(key: string, fallback: string) {
   try {
@@ -187,6 +202,18 @@ function App() {
   const [clock, setClock] = useState(timetableClock);
   const [day, setDay] = useState(clock.dayIndex);
   const [viewWeek, setViewWeek] = useState(false);
+  const [calendarMode, setCalendarMode] = useState(false);
+  const [calendarView, setCalendarView] = useState<CalendarView>("week");
+  const [calendarAnchor, setCalendarAnchor] = useState(clock.date);
+  const [calendarRefresh, setCalendarRefresh] = useState(0);
+  const [calendarFilters, setCalendarFilters] = useState<CalendarEvent["category"][]>(() =>
+    preference("timetable-event-types", calendarCategoryKeys.join(","))
+      .split(",").filter((category): category is CalendarEvent["category"] =>
+        calendarCategoryKeys.includes(category as CalendarEvent["category"])),
+  );
+  useEffect(() => {
+    try { localStorage.setItem("timetable-event-types", calendarFilters.join(",")); } catch {}
+  }, [calendarFilters]);
   const timetableTouch = useRef<{ id: number; x: number; y: number } | null>(
     null,
   );
@@ -213,6 +240,7 @@ function App() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState([0, 1, 2, 3, 4, 5]);
+  const [attendanceSubjectsOpen, setAttendanceSubjectsOpen] = useState(false);
   const [attendanceOrder, setAttendanceOrder] = useState<AttendanceOrder>("default");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Label | null>(null);
@@ -223,6 +251,9 @@ function App() {
     grade?: Grade;
     lesson?: Lesson;
     attendance?: Attendance;
+    event?: CalendarEvent;
+    events?: CalendarEvent[];
+    eventLesson?: Lesson;
   } | null>(null);
   const gate = useRef(new RequestGate());
   const offlineFallbackWeek = useRef<string | null>(null);
@@ -257,6 +288,7 @@ function App() {
         setPage(1);
       }
       if (target === "Timetable") {
+        setCalendarMode(false);
         setWeek(monday());
         setViewWeek(true);
       }
@@ -267,6 +299,16 @@ function App() {
   );
   const dialog = useRef<HTMLDialogElement>(null);
   const attendanceFilter = useRef<HTMLDialogElement>(null);
+  const calendarFilter = useRef<HTMLDialogElement>(null);
+  const schoolCalendar = useSchoolCalendar({
+    months: tab !== "Timetable" || !ready || (!calendarMode && !calendarFilters.length)
+      ? []
+      : calendarMonths(calendarMode ? calendarAnchor : week, calendarMode ? calendarView : "week"),
+    archive,
+    ingest: (snapshots) => setArchive((previous) => mergeArchive(previous, { snapshots, details: {} })),
+    account, demo, lang, refresh: calendarRefresh, gate: gate.current,
+  });
+  const calendarLessonEvents = schoolCalendar.events.filter((event) => calendarFilters.includes(event.category));
   const section: Section =
     tab === "Profile"
       ? "Grades"
@@ -433,6 +475,10 @@ function App() {
     }
     if (tab !== "Timetable") {
       setTab("Timetable");
+      return true;
+    }
+    if (calendarMode) {
+      setCalendarMode(false);
       return true;
     }
     return false;
@@ -674,12 +720,17 @@ function App() {
     showDate = false,
   ) {
     const subject = lesson.subject || t("unknown");
+    const events = side === "previousLesson" ? [] : eventsForLesson(calendarLessonEvents, lesson);
     const showStatus =
       status && (status === "canceled" || side !== "previousLesson");
     return (
       <button
         className={`lesson-card ${status}`}
-        onClick={() => setSheet({ lesson })}
+        onClick={() => setSheet(events.length === 1
+          ? { event: events[0], eventLesson: lesson }
+          : events.length > 1
+            ? { events, eventLesson: lesson }
+            : { lesson })}
       >
         {side && <span className="sr-only">{t(side)}</span>}
         <div className="lesson-time">
@@ -720,7 +771,12 @@ function App() {
             {lesson.room && <span aria-label={t("room")}>{lesson.room}</span>}
           </div>
         )}
-        {!side && <ChevronRight size={18} />}
+        {events.length > 0 ? (
+          <span className="lesson-event-indicator" title={t("calendarLessonEvents")}>
+            <CircleAlert size={18} aria-hidden="true" />
+            <span className="sr-only">{t("calendarLessonEvents")}</span>
+          </span>
+        ) : !side && <ChevronRight size={18} />}
       </button>
     );
   }
@@ -745,6 +801,29 @@ function App() {
     }
     setDay((next + 7) % 7);
     setViewWeek(false);
+  }
+  function calendar() {
+    if (!account && !demo) return empty();
+    return (
+      <div className="calendar-pane">
+        {schoolCalendar.error && <p className="calendar-warning" role="status">{t("calendarUnavailable")}</p>}
+        <SchoolCalendar
+          anchor={calendarAnchor}
+          today={clock.date}
+          view={calendarView}
+          lang={lang}
+          events={schoolCalendar.events}
+          loading={schoolCalendar.busy}
+          labels={{
+            week: t("week"), month: t("calendarMonth"), previous: t("calendarPrevious"),
+            next: t("calendarNext"), today: t("today"), empty: t("calendarEmpty"), loading: t("loading"),
+          }}
+          onAnchorChange={setCalendarAnchor}
+          onViewChange={setCalendarView}
+          onOpenEvent={(event) => setSheet({ event })}
+        />
+      </div>
+    );
   }
   function timetable() {
     const lessons = payload?.Timetable;
@@ -1127,41 +1206,43 @@ function App() {
             <strong>{percentage(summary.overall.percent)}</strong>
           </div>
           <p>{summary.overall.present}/{summary.overall.total} · {t("attendanceRecorded")}</p>
-          <details>
-            <summary>{t("attendanceBySubject")}</summary>
+          <div className="attendance-summary-subject-header">
+            <button
+              type="button"
+              className="attendance-summary-toggle"
+              aria-expanded={attendanceSubjectsOpen}
+              aria-controls="attendance-subject-results"
+              onClick={() => setAttendanceSubjectsOpen((open) => !open)}
+            >
+              <span aria-hidden="true">{attendanceSubjectsOpen ? "▾" : "▸"}</span>
+              {t("attendanceBySubject")}
+            </button>
+            {attendanceSubjectsOpen && summary.subjects.length > 0 && (
+              <Choice
+                label={t("attendanceOrder")}
+                value={attendanceOrder}
+                onChange={(value) => setAttendanceOrder(value === "highest" ? "highest" : "default")}
+                close={t("close")}
+                options={[
+                  { value: "default", label: t("attendanceOrderDefault") },
+                  { value: "highest", label: t("attendanceOrderHighest") },
+                ]}
+              />
+            )}
+          </div>
+          <div id="attendance-subject-results" hidden={!attendanceSubjectsOpen}>
             {summary.subjects.length > 0 ? (
-              <>
-                <label className="attendance-summary-sort">
-                  {t("attendanceOrder")}
-                  <select
-                    value={attendanceOrder}
-                    onChange={(event) =>
-                      setAttendanceOrder(event.currentTarget.value === "highest" ? "highest" : "default")
-                    }
-                  >
-                    <option value="default">{t("attendanceOrderDefault")}</option>
-                    <option value="highest">{t("attendanceOrderHighest")}</option>
-                  </select>
-                </label>
-                <ul>
-                  {summary.subjects.map((row) => (
-                    <li key={row.subject}>
-                      <span>{row.subject}</span>
-                      <strong>{percentage(row.percent)}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </>
+              <ul>
+                {summary.subjects.map((row) => (
+                  <li key={row.subject}>
+                    <span>{row.subject}</span>
+                    <strong>{percentage(row.percent)}</strong>
+                  </li>
+                ))}
+              </ul>
             ) : <p>{t("attendanceNoSubjects")}</p>}
-          </details>
+          </div>
         </section>
-        <button
-          className="secondary attendance-filter-trigger"
-          aria-haspopup="dialog"
-          onClick={() => attendanceFilter.current?.showModal()}
-        >
-          <SlidersHorizontal size={16} /> {t("filters")}
-        </button>
         <dialog
           ref={attendanceFilter}
           className="choice attendance-filter"
@@ -1656,17 +1737,53 @@ function App() {
           </span>
         </a>
         <div className="page-heading">
-          <div>
-            <h1>{t(tab)}</h1>
+          <div className="topbar-title">
+            <h1 aria-label={t(tab === "Timetable" && calendarMode ? "schoolCalendar" : tab)}>
+              {tab === "Timetable" ? (
+                <button
+                  type="button"
+                  className="calendar-heading-switch"
+                  aria-label={t(calendarMode ? "calendarSwitchOff" : "calendarSwitchOn")}
+                  onClick={() => {
+                    setSheet(null);
+                    setError(null);
+                    setCalendarMode(!calendarMode);
+                  }}
+                >
+                  <ChevronLeft size={15} aria-hidden="true" />
+                  <span key={String(calendarMode)} className={calendarMode ? "calendar-heading-in" : "calendar-heading-out"}>
+                    {t(calendarMode ? "schoolCalendar" : "Timetable")}
+                  </span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>
+              ) : t(tab)}
+            </h1>
           </div>
           {tab !== "Profile" && (account || demo) && (
-            <RefreshButton
-              updated={snapshot?.updated}
-              busy={busy}
-              lang={lang}
-              t={t}
-              onRefresh={() => void refresh()}
-            />
+            <div className="topbar-actions">
+              {tab === "Attendance" && payload?.Attendance && (
+                <button type="button" className="attendance-filter-trigger" aria-label={t("filters")}
+                  title={t("filters")} aria-haspopup="dialog" onClick={() => attendanceFilter.current?.showModal()}>
+                  <SlidersHorizontal size={18} aria-hidden="true" />
+                </button>
+              )}
+              {tab === "Timetable" && !calendarMode && (
+                <button type="button" className="calendar-filter-trigger" aria-label={t("calendarFilter")}
+                  title={t("calendarFilter")} aria-haspopup="dialog" onClick={() => calendarFilter.current?.showModal()}>
+                  <Settings size={18} aria-hidden="true" />
+                </button>
+              )}
+              <RefreshButton
+                updated={tab === "Timetable" && calendarMode ? schoolCalendar.updated : snapshot?.updated}
+                busy={tab === "Timetable" && calendarMode ? schoolCalendar.busy : busy}
+                lang={lang}
+                t={t}
+                onRefresh={() => {
+                  if (tab === "Timetable") setCalendarRefresh((value) => value + 1);
+                  if (tab !== "Timetable" || !calendarMode) void refresh();
+                }}
+              />
+            </div>
           )}
         </div>
         <button
@@ -1724,7 +1841,7 @@ function App() {
         ) : tab === "Grades" ? (
           grades()
         ) : tab === "Timetable" ? (
-          timetable()
+          calendarMode ? calendar() : timetable()
         ) : tab === "Attendance" ? (
           attendance()
         ) : (
@@ -1753,6 +1870,25 @@ function App() {
           );
         })}
       </nav>
+      <dialog ref={calendarFilter} className="choice calendar-filter" aria-label={t("calendarFilter")}
+        onClick={(event) => { if (event.target === calendarFilter.current) calendarFilter.current.close(); }}>
+        <div className="section-toolbar">
+          <h2>{t("calendarFilter")}</h2>
+          <button type="button" aria-label={t("close")} onClick={() => calendarFilter.current?.close()}><X size={20} /></button>
+        </div>
+        <p>{t("calendarFilterHint")}</p>
+        {schoolCalendar.error && <p className="calendar-warning" role="status">{t("calendarUnavailable")}</p>}
+        <div className="calendar-filter-options">
+          {calendarCategoryKeys.map((category) => (
+            <button type="button" key={category} aria-pressed={calendarFilters.includes(category)}
+              onClick={() => setCalendarFilters((previous) => previous.includes(category)
+                ? previous.filter((item) => item !== category) : [...previous, category])}>
+              <span>{t(calendarCategories[category])}</span>
+              {calendarFilters.includes(category) && <Check size={17} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      </dialog>
       <UpdatePrompt updates={updates} t={t} />
       <TextSelection t={t} />
       <dialog
@@ -1804,6 +1940,38 @@ function App() {
               ))}
             </dl>
           </>
+        )}
+        {sheet?.events && (
+          <>
+            <span className="eyebrow">{sheet.eventLesson?.subject}</span>
+            <h2>{t("calendarLessonEvents")}</h2>
+            <div className="calendar-event-choices">
+              {sheet.events.map((event) => (
+                <button type="button" key={event.id} onClick={() => setSheet({ event, eventLesson: sheet.eventLesson })}>
+                  <span><strong>{event.title}</strong><small>{event.kind || t(calendarCategories[event.category])}</small></span>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {sheet?.event && (
+          <>
+            <span className="eyebrow">{sheet.event.kind || t(calendarCategories[sheet.event.category])}</span>
+            <h2>{sheet.event.title}</h2>
+            <dl>
+              <div><dt>{t("date")}</dt><dd>{date(sheet.event.date, true, true)}</dd></div>
+              {sheet.event.start && <div><dt>{t("time")}</dt><dd>{sheet.event.start}{sheet.event.end ? " – " + sheet.event.end : ""}</dd></div>}
+              {sheet.event.subject && <div><dt>{t("subjects")}</dt><dd>{sheet.event.subject}</dd></div>}
+              {sheet.event.teacher && <div><dt>{t("teacher")}</dt><dd>{sheet.event.teacher}</dd></div>}
+            </dl>
+            {sheet.event.description && <p className="calendar-event-description">{sheet.event.description}</p>}
+          </>
+        )}
+        {sheet?.eventLesson && (
+          <button type="button" className="text-button calendar-lesson-detail" onClick={() => setSheet({ lesson: sheet.eventLesson })}>
+            {t("lessonDetails")}
+          </button>
         )}
         {sheet?.attendance && (
           <>

@@ -1,6 +1,8 @@
 //! Shared protocol implementation: source-linked, never a second HTTP client.
 #[path = "../../../src/api.rs"]
 pub mod api;
+#[path = "../../../src/calendar.rs"]
+pub mod calendar;
 #[path = "../../../src/data.rs"]
 pub mod data;
 #[path = "../../../src/demo.rs"]

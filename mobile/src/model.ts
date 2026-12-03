@@ -1,6 +1,8 @@
+import type { CalendarEvent } from "./schoolCalendarModel";
+
 export type Tab =
   "Timetable" | "Grades" | "Attendance" | "Messages" | "Profile";
-export type Section = Exclude<Tab, "Profile"> | "Notices";
+export type Section = Exclude<Tab, "Profile"> | "Notices" | "Calendar";
 export type Grade = {
   id?: string;
   subject: string;
@@ -188,6 +190,7 @@ export type Payload = {
   Grades?: Grades;
   Attendance?: Attendance[];
   Timetable?: Lesson[];
+  Calendar?: CalendarEvent[];
   Messages?: { items: Message[]; total: number };
   Notices?: Notice[];
 };
@@ -251,7 +254,7 @@ export function mergeArchive(previous: Archive, incoming: Archive): Archive {
   };
 }
 export function keyFor(section: Section, week: string, page: number) {
-  return section === "Timetable"
+  return section === "Timetable" || section === "Calendar"
     ? `${section}:${week}`
     : section === "Messages"
       ? `${section}:${page}`

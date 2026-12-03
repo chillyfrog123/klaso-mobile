@@ -325,10 +325,9 @@
 }
 
 .attendance-filter-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
+  flex: 0 0 44px;
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.09);
 }
 .attendance-filter-options {
   display: grid;
@@ -468,7 +467,6 @@
   margin-bottom: 8px;
 }
 .attendance-summary-total,
-.attendance-summary-sort,
 .attendance-summary li {
   display: flex;
   align-items: baseline;
@@ -482,22 +480,30 @@
 .attendance-summary p {
   font-size: 0.85em;
 }
-.attendance-summary details {
-  margin-top: 8px;
+.attendance-summary-subject-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
 }
-.attendance-summary summary {
-  cursor: pointer;
+.attendance-summary-toggle {
+  min-width: 0;
+  justify-content: flex-start;
+  padding: 0 4px 0 0;
+  text-align: start;
   font-weight: 600;
+  line-height: 1.15;
 }
-.attendance-summary-sort {
-  flex-wrap: wrap;
-  margin-top: 8px;
-}
-.attendance-summary-sort select {
-  max-width: 100%;
-  color: inherit;
-  background: transparent;
-  font: inherit;
+.attendance-summary-subject-header .choice-trigger {
+  flex: 0 1 auto;
+  max-width: 50%;
+  min-width: 0;
+  gap: 5px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: start;
 }
 .attendance-summary ul {
   margin: 6px 0 0;

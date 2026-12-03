@@ -1,0 +1,110 @@
+.topbar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.topbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+.topbar .calendar-heading-switch {
+  display: inline-flex;
+  gap: 2px;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  justify-content: flex-start;
+}
+.calendar-heading-switch > svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+.calendar-heading-switch > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.calendar-heading-in {
+  animation: calendar-heading-in 160ms ease-out both;
+}
+.calendar-heading-out {
+  animation: calendar-heading-out 160ms ease-out both;
+}
+@keyframes calendar-heading-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+@keyframes calendar-heading-out {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+.topbar .calendar-filter-trigger {
+  width: 42px;
+  min-height: 44px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: transparent;
+}
+.lesson-event-indicator {
+  display: inline-flex;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+.lesson-change .lesson-event-indicator {
+  align-self: flex-end;
+}
+.calendar-filter .section-toolbar h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.calendar-filter > p,
+.calendar-warning {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.calendar-filter-options,
+.calendar-event-choices {
+  display: grid;
+  gap: 6px;
+}
+.calendar-filter-options button,
+.calendar-event-choices button {
+  display: flex;
+  min-height: 44px;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  text-align: left;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  color: var(--muted);
+  background: transparent;
+}
+.calendar-filter-options button[aria-pressed="true"],
+.calendar-event-choices button {
+  color: var(--accent);
+}
+.calendar-event-choices button > span {
+  display: grid;
+  gap: 3px;
+}
+.calendar-event-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.calendar-lesson-detail {
+  margin-top: 12px;
+}

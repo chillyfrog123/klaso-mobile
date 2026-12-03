@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use crate::i18n::{tr, trf, Language};
 mod api;
+mod calendar;
 mod cache;
 mod compact;
 mod data;
@@ -1063,7 +1064,7 @@ fn paint_icon(p: &egui::Painter, r: egui::Rect, section: Section, color: Color32
     let stroke = egui::Stroke::new(1.5f32, color);
     let pos = |x: f32, y: f32| r.left_top() + egui::vec2(x, y);
     match section {
-        Section::Timetable => {
+        Section::Timetable | Section::Calendar => {
             p.rect_stroke(r.shrink(1.), 2., stroke);
             for x in [7., 13.] {
                 p.line_segment([pos(x, 2.), pos(x, 18.)], stroke);

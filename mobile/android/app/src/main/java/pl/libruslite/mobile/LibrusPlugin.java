@@ -195,8 +195,14 @@ public class LibrusPlugin extends Plugin {
     }
     private static JSONObject loadSnapshot(Context context, String section, String week, int page, boolean foreground,
                                            SchoolChanges.Delta batch, boolean monitoredInboxPage) throws Exception {
+        if (section.equals("Calendar")) {
+            if (!week.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) throw new BridgeError("requestFailed");
+            week = week.substring(0, 7) + "-01";
+        }
         JSONObject payload = request(command("load").put("section", section).put("week", week).put("page", page));
-        String id = section.equals("Timetable") ? section + ":" + week : section.equals("Messages") ? section + ":" + page : section;
+        String id = section.equals("Calendar") ? section + ":" + week
+            : section.equals("Timetable") ? section + ":" + week
+            : section.equals("Messages") ? section + ":" + page : section;
         String now = timestamp();
         JSONObject snapshot = new JSONObject().put("payload", payload).put("updated", now);
         JSONObject next = new JSONObject(archive.toString());

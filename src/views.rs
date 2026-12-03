@@ -186,6 +186,7 @@ pub fn render(
         Payload::Attendance(items) => attendance(ui, items, accent, state),
         Payload::Notices(items) => notices(ui, items, accent, state),
         Payload::Timetable(items) => timetable(ui, items, accent, week),
+        Payload::Calendar(_) => {}, // The agenda is currently a mobile view.
         Payload::Messages { items, .. } => {
             return messages(
                 ui,

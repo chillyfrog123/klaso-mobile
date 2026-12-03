@@ -1,0 +1,133 @@
+.school-calendar {
+  min-width: 0;
+  padding: clamp(6px, 2vw, 14px);
+}
+.school-calendar-toolbar,
+.school-calendar-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.school-calendar-toolbar .school-calendar-view {
+  margin: 0;
+  display: inline-flex;
+  width: auto;
+}
+.school-calendar-view button,
+.school-calendar-today {
+  padding-inline: clamp(7px, 2vw, 14px);
+}
+.school-calendar-navigation {
+  margin-top: 6px;
+}
+.school-calendar-navigation h2 {
+  margin: 0;
+  text-align: center;
+  line-height: 1.2;
+  font-size: clamp(13px, 3.8vw, 19px);
+}
+.school-calendar-weekdays,
+.school-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.school-calendar-weekdays {
+  margin: 4px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: clamp(9px, 2.75vw, 12px);
+  font-weight: 650;
+}
+.school-calendar-grid {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.school-calendar-day {
+  min-width: 0;
+  min-height: 64px;
+  padding: 2px;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 3px;
+  border-inline-end: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.school-calendar-grid-week .school-calendar-day {
+  min-height: 94px;
+}
+.school-calendar-day:nth-child(7n) {
+  border-inline-end: 0;
+}
+.school-calendar-day:nth-last-child(-n + 7) {
+  border-bottom: 0;
+}
+.school-calendar-day.outside {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.school-calendar-day.outside .school-calendar-day-number {
+  color: var(--muted);
+}
+.school-calendar-day-number {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  width: 23px;
+  height: 23px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.school-calendar-day-number[aria-current="date"] {
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.15);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.school-calendar .school-calendar-event {
+  --school-calendar-event-color: #537291;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  border-radius: 4px;
+  border-inline-start: 2px solid var(--school-calendar-event-color);
+  background: color-mix(
+    in srgb,
+    var(--school-calendar-event-color) 20%,
+    transparent
+  );
+  padding: 3px 2px;
+  text-align: start;
+  font-size: clamp(9px, 2.7vw, 12px);
+  line-height: 1.18;
+  font-weight: 650;
+}
+.school-calendar .school-calendar-event:focus-visible {
+  outline-offset: -1px;
+}
+.school-calendar-event span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.school-calendar .calendar-category-test {
+  --school-calendar-event-color: #d75667;
+}
+.school-calendar .calendar-category-quiz {
+  --school-calendar-event-color: #d18b36;
+}
+.school-calendar .calendar-category-homework {
+  --school-calendar-event-color: #4a9369;
+}
+.school-calendar .calendar-category-teacher_absence {
+  --school-calendar-event-color: #9c68ca;
+}
+.school-calendar-status {
+  margin: 8px 0 2px;
+  text-align: center;
+  font-size: 12px;
+}

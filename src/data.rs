@@ -13,6 +13,7 @@ pub enum Section {
     Messages,
     Notices,
     Timetable,
+    Calendar,
     Account,
 }
 impl Section {
@@ -23,6 +24,7 @@ impl Section {
             Self::Messages => tr!("Wiadomości", "Messages"),
             Self::Notices => tr!("Ogłoszenia", "Notices"),
             Self::Timetable => tr!("Plan lekcji", "Timetable"),
+            Self::Calendar => tr!("Terminarz", "Calendar"),
             Self::Account => tr!("Twoje konto", "Profile"),
         }
     }
@@ -48,6 +50,7 @@ impl Section {
                 "Twój tydzień i zmiany w planie",
                 "Your week and timetable changes"
             ),
+            Self::Calendar => tr!("Wydarzenia szkolne", "School events"),
             Self::Account => tr!(
                 "Logowanie i ustawienia wyglądu",
                 "Sign-in, language and appearance settings"
@@ -212,6 +215,7 @@ pub enum Payload {
     Attendance(Vec<Attendance>),
     Notices(Vec<Notice>),
     Timetable(Vec<Lesson>),
+    Calendar(Vec<crate::calendar::CalendarEvent>),
     Messages {
         items: Vec<Message>,
         total: usize,
@@ -224,6 +228,7 @@ impl Payload {
             Self::Attendance(x) => x.len(),
             Self::Notices(x) => x.len(),
             Self::Timetable(x) => x.len(),
+            Self::Calendar(x) => x.len(),
             Self::Messages { items, .. } => items.len(),
         }
     }
