@@ -3,11 +3,48 @@ package pl.libruslite.mobile;
 import java.net.URI;
 import java.util.regex.Pattern;
 
-/** Validation shared by release discovery and installation. Stable releases only. */
+/** Validation shared by release discovery and installation. */
 final class UpdatePolicy {
     static final String REPOSITORY = "chillyfrog123/klaso-mobile";
     private static final Pattern VERSION = Pattern.compile("v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:\\.(0|[1-9][0-9]*))?");
+    private static final String TAG_SUFFIX = "-nightly";
+    private static final String API_BASE = "/repos/" + REPOSITORY;
+    private static final Pattern SHA = Pattern.compile("[0-9a-f]{40}");
+
+    enum Channel {
+        STABLE("main"), NIGHTLY("nightly");
+        final String branch;
+        Channel(String branch) { this.branch = branch; }
+
+        static Channel parse(String name) {
+            if (name == null || "stable".equals(name)) return STABLE; // Older frontend callers default to stable.
+            if ("nightly".equals(name)) return NIGHTLY;
+            throw new IllegalArgumentException("channel");
+        }
+    }
+
     private UpdatePolicy() {}
+
+    static String releaseVersion(String tag, boolean draft, boolean prerelease, Channel channel) {
+        if (draft || tag == null || prerelease != (channel == Channel.NIGHTLY)) return null;
+        if (channel == Channel.NIGHTLY) {
+            if (!tag.startsWith("v") || !tag.endsWith(TAG_SUFFIX)) return null;
+            tag = tag.substring(0, tag.length() - TAG_SUFFIX.length());
+        }
+        try { return version(tag); }
+        catch (IllegalArgumentException ignored) { return null; }
+    }
+
+    static boolean targetBranch(String target, String tagCommit, Channel channel) {
+        // Require an explicit channel target, or the exact tag SHA used by existing stable releases.
+        return channel.branch.equals(target) || (channel == Channel.STABLE && sha(target) && target.equals(tagCommit));
+    }
+
+    static boolean sha(String value) { return value != null && SHA.matcher(value).matches(); }
+
+    static boolean onBranch(String tagCommit, String mergeBase, String status) {
+        return sha(tagCommit) && tagCommit.equals(mergeBase) && ("ahead".equals(status) || "identical".equals(status));
+    }
 
     static String version(String value) {
         if (value == null || !VERSION.matcher(value).matches()) throw new IllegalArgumentException("version");
@@ -51,9 +88,23 @@ final class UpdatePolicy {
             URI uri = new URI(value);
             if (!safeHttps(uri)) return false;
             String host = uri.getHost();
-            return ("api.github.com".equals(host) && uri.getPath().equals("/repos/" + REPOSITORY + "/releases/latest")) ||
-                ("github.com".equals(host) && uri.getPath().startsWith("/" + REPOSITORY + "/releases/download/")) ||
+            return ("github.com".equals(host) && uri.getPath().startsWith("/" + REPOSITORY + "/releases/download/")) ||
                 "release-assets.githubusercontent.com".equals(host) || "objects.githubusercontent.com".equals(host);
+        } catch (Exception ignored) { return false; }
+    }
+
+    static boolean metadataUrl(String value) {
+        try {
+            URI uri = new URI(value);
+            if (!safeHttps(uri) || !"api.github.com".equals(uri.getHost()) || uri.getFragment() != null ||
+                !uri.getRawPath().equals(uri.getPath()) || !uri.getPath().startsWith(API_BASE + "/")) return false;
+            String path = uri.getPath().substring(API_BASE.length());
+            String query = uri.getRawQuery();
+            if (path.equals("/releases")) return "per_page=30".equals(query);
+            if (path.matches("/compare/[0-9a-f]{40}\\.\\.\\.[0-9a-f]{40}")) return "per_page=1".equals(query);
+            return query == null && (path.matches("/git/ref/heads/(main|nightly)") ||
+                path.matches("/git/ref/tags/v?[0-9]+(\\.[0-9]+){2,3}(-nightly)?") ||
+                path.matches("/git/tags/[0-9a-f]{40}"));
         } catch (Exception ignored) { return false; }
     }
 

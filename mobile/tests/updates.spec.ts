@@ -15,11 +15,13 @@ async function mockUpdater(
       (window as any).__updates = {
         checks: 0,
         installs: 0,
+        channels: [],
         current,
         error,
-        check: async () => {
+        check: async ({ channel }: { channel: string }) => {
           const self = (window as any).__updates;
           self.checks++;
+          self.channels.push(channel);
           return {
             currentVersion: "0.1.2",
             release: self.current
@@ -184,4 +186,36 @@ test("web preview explains native-only updates and makes no release request", as
     page.getByRole("button", { name: "Check for updates" }),
   ).toHaveCount(0);
   expect(requests).toBe(0);
+});
+
+test("only Stable and Nightly are offered and switching does not re-enable nightly auto-install", async ({
+  page,
+}) => {
+  await mockUpdater(page, {
+    current: true,
+    saved: '{"autoCheck":true,"autoUpdate":true}',
+  });
+  await profile(page);
+  const channel = page.getByRole("combobox", { name: "Update channel" });
+  await expect(channel).toHaveValue("stable");
+  await expect(channel.locator("option")).toHaveText(["Stable", "Nightly"]);
+  await channel.selectOption("nightly");
+  await expect(channel).toHaveValue("nightly");
+  await expect(
+    page.getByRole("switch", { name: "Automatic updates" }),
+  ).toBeDisabled();
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__updates.channels))
+    .toEqual(["stable", "nightly"]);
+  await page.reload();
+  await profile(page);
+  await expect(channel).toHaveValue("nightly");
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__updates.channels))
+    .toEqual(["nightly"]);
+  await channel.selectOption("stable");
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__updates.channels))
+    .toEqual(["nightly", "stable"]);
+  expect(await page.evaluate(() => (window as any).__updates.installs)).toBe(0);
 });

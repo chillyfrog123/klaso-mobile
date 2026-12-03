@@ -56,6 +56,10 @@ export const en = {
     "The first successful check sets your starting point. New grades will be marked from the next check.",
   noNewGrades: "No new grades since last login",
   appUpdates: "App updates",
+  updateChannel: "Update channel",
+  updateStable: "Stable",
+  updateNightly: "Nightly",
+  updateNightlyHint: "Nightly builds may be unstable and require manual installation. Switching back to Stable will not downgrade the app.",
   autoCheckUpdates: "Check automatically",
   autoCheckHint:
     "Check on launch and when returning to the app, at most every 6 hours.",
@@ -288,6 +292,10 @@ export const pl: Record<Label, string> = {
     "Pierwsze udane sprawdzenie ustala punkt początkowy. Nowe oceny będą oznaczane od kolejnego sprawdzenia.",
   noNewGrades: "Brak nowych ocen od ostatniego logowania",
   appUpdates: "Aktualizacje aplikacji",
+  updateChannel: "Kanał aktualizacji",
+  updateStable: "Stabilny",
+  updateNightly: "Nightly",
+  updateNightlyHint: "Wersje Nightly mogą być niestabilne i wymagają ręcznej instalacji. Powrót do kanału stabilnego nie cofnie wersji aplikacji.",
   autoCheckUpdates: "Sprawdzaj automatycznie",
   autoCheckHint:
     "Sprawdzaj przy uruchomieniu i powrocie do aplikacji, nie częściej niż co 6 godzin.",

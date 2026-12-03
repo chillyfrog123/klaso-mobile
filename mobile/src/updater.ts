@@ -1,11 +1,12 @@
 import type { Label } from "./i18n";
-import type { AppRelease, UpdateSource } from "./updateBridge";
+import type { AppRelease, UpdateChannel, UpdateSource } from "./updateBridge";
 import { version } from "../package.json";
 
 // npm uses SemVer, while Android and GitHub use the four-part release version.
 export const appVersion = version.replace(/\+(\d+)$/, ".$1");
 export const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 const PREFERENCE_KEY = "app-updates-v1";
+const CHANNEL_KEY = "app-update-channel-v1";
 type Preferences = { autoCheck: boolean; autoUpdate: boolean };
 type StorageAccess = Pick<Storage, "getItem" | "setItem">;
 type Status =
@@ -16,6 +17,7 @@ type Status =
   | "downloading"
   | "installerOpened";
 export interface UpdateState {
+  channel: UpdateChannel;
   preferences: Preferences;
   currentVersion: string;
   release: AppRelease | null;
@@ -35,6 +37,14 @@ function readPreferences(storage?: StorageAccess): Preferences {
   }
 }
 
+function readChannel(storage?: StorageAccess): UpdateChannel {
+  try {
+    return storage?.getItem(CHANNEL_KEY) === "nightly" ? "nightly" : "stable";
+  } catch {
+    return "stable";
+  }
+}
+
 // Separate from school-account requests: update failures never change school data.
 export class UpdateController {
   private state: UpdateState;
@@ -50,6 +60,7 @@ export class UpdateController {
     private storage?: StorageAccess,
   ) {
     this.state = {
+      channel: readChannel(storage),
       preferences: readPreferences(storage),
       currentVersion: appVersion,
       release: null,
@@ -90,6 +101,31 @@ export class UpdateController {
     if (value) void this.check();
   }
 
+  setChannel(channel: UpdateChannel) {
+    if (
+      !this.supported ||
+      this.busy ||
+      this.state.channel === channel ||
+      (channel !== "stable" && channel !== "nightly")
+    )
+      return;
+    try {
+      this.storage?.setItem(CHANNEL_KEY, channel);
+    } catch {
+      /* session preferences still work */
+    }
+    this.lastAttempt = null;
+    this.change({
+      channel,
+      release: null,
+      prompt: false,
+      error: null,
+      status: "idle",
+      lastChecked: null,
+    });
+    if (this.state.preferences.autoCheck) void this.check(false, false);
+  }
+
   async resume() {
     this.active = true;
     if (
@@ -106,16 +142,18 @@ export class UpdateController {
     this.active = false;
   }
   dismiss() {
-    if (this.state.release) this.dismissed.add(this.state.release.version);
+    if (this.state.release)
+      this.dismissed.add(`${this.state.channel}:${this.state.release.version}`);
     this.change({ prompt: false });
   }
 
-  async check(manual = false) {
+  async check(manual = false, autoInstall = true) {
     if (!this.supported || this.busy) return;
     this.lastAttempt = Date.now();
     this.change({ status: "checking", error: null });
     try {
-      const result = await this.source.check();
+      const { channel, preferences } = this.state;
+      const result = await this.source.check({ channel });
       const release = result.release;
       this.change({
         currentVersion: result.currentVersion,
@@ -124,10 +162,10 @@ export class UpdateController {
         lastChecked: new Date().toISOString(),
         prompt:
           !!release &&
-          (manual || !this.dismissed.has(release.version)) &&
-          !this.state.preferences.autoUpdate,
+          (manual || !this.dismissed.has(`${channel}:${release.version}`)) &&
+          !(autoInstall && channel === "stable" && preferences.autoUpdate),
       });
-      await this.maybeInstall();
+      if (autoInstall) await this.maybeInstall();
     } catch (error) {
       const code = (error as Error)?.message;
       this.change({
@@ -141,9 +179,10 @@ export class UpdateController {
   }
 
   private async maybeInstall() {
-    const { release, preferences } = this.state;
+    const { channel, release, preferences } = this.state;
     if (
       this.active &&
+      channel === "stable" &&
       preferences.autoUpdate &&
       release &&
       !this.busy &&
@@ -159,7 +198,10 @@ export class UpdateController {
     if (!this.supported || this.busy || !release) return;
     this.change({ status: "downloading", error: null, prompt: false });
     try {
-      await this.source.install({ version: release.version });
+      await this.source.install({
+        version: release.version,
+        channel: this.state.channel,
+      });
       this.change({ status: "installerOpened" });
     } catch (error) {
       const code = (error as Error)?.message;

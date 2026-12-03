@@ -16,6 +16,58 @@ function setup(saved?: string) {
 }
 
 describe("app updates", () => {
+  it("uses only the selected update channel, clears old releases and does not auto-download a nightly", async () => {
+    const { controller, source, storage } = setup(
+      '{"autoCheck":true,"autoUpdate":true}',
+    );
+    expect(controller.getSnapshot().channel).toBe("stable");
+    controller.setChannel("nightly");
+    expect(controller.getSnapshot()).toMatchObject({
+      channel: "nightly",
+      release: null,
+    });
+    await vi.waitFor(() =>
+      expect(controller.getSnapshot().status).toBe("available"),
+    );
+    expect(source.check).toHaveBeenLastCalledWith({ channel: "nightly" });
+    expect(source.install).not.toHaveBeenCalled();
+    expect(storage.setItem).toHaveBeenCalledWith(
+      "app-update-channel-v1",
+      "nightly",
+    );
+    await controller.install();
+    expect(source.install).toHaveBeenCalledExactlyOnceWith({
+      channel: "nightly",
+      version: release.version,
+    });
+    source.check.mockResolvedValue({ currentVersion: "0.1.3", release: null });
+    controller.setChannel("stable");
+    expect(controller.getSnapshot().release).toBeNull();
+    await vi.waitFor(() =>
+      expect(controller.getSnapshot().status).toBe("current"),
+    );
+    expect(source.check).toHaveBeenLastCalledWith({ channel: "stable" });
+  });
+
+  it("restores only a valid saved channel and honors disabled automatic checks", async () => {
+    const { source } = setup();
+    const storage = {
+      getItem: vi.fn((key: string): string =>
+        key === "app-update-channel-v1" ? "nightly" : '{"autoCheck":false}',
+      ),
+      setItem: vi.fn(),
+    };
+    const controller = new UpdateController(source, true, storage);
+    expect(controller.getSnapshot().channel).toBe("nightly");
+    await controller.resume();
+    controller.setChannel("stable");
+    expect(source.check).not.toHaveBeenCalled();
+    storage.getItem.mockReturnValue("develop");
+    expect(
+      new UpdateController(source, true, storage).getSnapshot().channel,
+    ).toBe("stable");
+  });
+
   it("checks automatically, prompts, and never downloads by default", async () => {
     const { controller, source } = setup();
     await controller.resume();
@@ -42,6 +94,7 @@ describe("app updates", () => {
     await controller.install();
     expect(source.install).toHaveBeenCalledExactlyOnceWith({
       version: release.version,
+      channel: "stable",
     });
     expect(controller.getSnapshot()).toMatchObject({
       status: "installerOpened",

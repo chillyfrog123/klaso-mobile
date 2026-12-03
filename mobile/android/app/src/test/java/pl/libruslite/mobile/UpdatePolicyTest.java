@@ -4,6 +4,43 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class UpdatePolicyTest {
+    @Test public void restrictsReleaseTagsToTheirChannel() {
+        assertEquals("main", UpdatePolicy.Channel.parse("stable").branch);
+        assertEquals("nightly", UpdatePolicy.Channel.parse("nightly").branch);
+        assertThrows(IllegalArgumentException.class, () -> UpdatePolicy.Channel.parse("develop"));
+        assertEquals("0.1.9", UpdatePolicy.releaseVersion("v0.1.9", false, false, UpdatePolicy.Channel.STABLE));
+        assertEquals("0.1.9.1", UpdatePolicy.releaseVersion("v0.1.9.1-nightly", false, true, UpdatePolicy.Channel.NIGHTLY));
+        assertNull(UpdatePolicy.releaseVersion("v0.1.9", false, true, UpdatePolicy.Channel.NIGHTLY));
+        assertNull(UpdatePolicy.releaseVersion("v0.1.9-nightly", false, false, UpdatePolicy.Channel.STABLE));
+        assertNull(UpdatePolicy.releaseVersion("v0.1.9-nightly", true, true, UpdatePolicy.Channel.NIGHTLY));
+        assertNull(UpdatePolicy.releaseVersion("v0.1.9-nightly", false, false, UpdatePolicy.Channel.NIGHTLY));
+        assertFalse(UpdatePolicy.newer("0.1.8.2", "0.1.9.1"));
+    }
+
+    @Test public void verifiesGraphAncestryRatherThanTrustingReleaseLabels() {
+        String tag = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String wrong = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        assertTrue(UpdatePolicy.onBranch(tag, tag, "ahead"));
+        assertTrue(UpdatePolicy.onBranch(tag, tag, "identical"));
+        assertFalse(UpdatePolicy.onBranch(tag, tag, "diverged"));
+        assertFalse(UpdatePolicy.onBranch(tag, tag, "behind"));
+        assertFalse(UpdatePolicy.onBranch(tag, wrong, "ahead"));
+        assertTrue(UpdatePolicy.targetBranch("nightly", tag, UpdatePolicy.Channel.NIGHTLY));
+        assertFalse(UpdatePolicy.targetBranch("main", tag, UpdatePolicy.Channel.NIGHTLY));
+        assertFalse(UpdatePolicy.targetBranch("nightly", tag, UpdatePolicy.Channel.STABLE));
+        assertTrue(UpdatePolicy.targetBranch("main", tag, UpdatePolicy.Channel.STABLE));
+        assertTrue(UpdatePolicy.targetBranch(tag, tag, UpdatePolicy.Channel.STABLE));
+        assertFalse(UpdatePolicy.targetBranch(wrong, tag, UpdatePolicy.Channel.STABLE));
+        String api = "https://api.github.com/repos/chillyfrog123/klaso-mobile";
+        assertTrue(UpdatePolicy.metadataUrl(api + "/git/ref/heads/nightly"));
+        assertTrue(UpdatePolicy.metadataUrl(api + "/git/ref/tags/v0.1.9.1-nightly"));
+        assertTrue(UpdatePolicy.metadataUrl(api + "/compare/" + tag + "..." + wrong + "?per_page=1"));
+        assertFalse(UpdatePolicy.metadataUrl(api + "/git/ref/heads/develop"));
+        assertFalse(UpdatePolicy.metadataUrl(api + "/git/ref/tags/v0.1.9%2Fdevelop"));
+        assertFalse(UpdatePolicy.metadataUrl(api + "/releases?per_page=30&more=true"));
+        assertFalse(UpdatePolicy.transportUrl(api + "/git/ref/heads/main"));
+    }
+
     @Test public void comparesNumericStableVersionsAndBlocksDowngrades() {
         assertTrue(UpdatePolicy.newer("v0.1.10", "0.1.9"));
         assertTrue(UpdatePolicy.newer("1.0.0", "0.99.99"));

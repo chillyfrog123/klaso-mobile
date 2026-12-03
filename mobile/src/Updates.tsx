@@ -55,9 +55,25 @@ export function UpdateSettings({
       ) : (
         <>
           <label className="setting-row update-setting">
-            <span>
-              {t("autoCheckUpdates")}
-            </span>
+            <span>{t("updateChannel")}</span>
+            <select
+              value={state.channel}
+              disabled={busy}
+              onChange={(event) =>
+                controller.setChannel(
+                  event.target.value === "nightly" ? "nightly" : "stable",
+                )
+              }
+            >
+              <option value="stable">{t("updateStable")}</option>
+              <option value="nightly">{t("updateNightly")}</option>
+            </select>
+          </label>
+          {state.channel === "nightly" && (
+            <p className="muted">{t("updateNightlyHint")}</p>
+          )}
+          <label className="setting-row update-setting">
+            <span>{t("autoCheckUpdates")}</span>
             <input
               type="checkbox"
               role="switch"
@@ -68,13 +84,14 @@ export function UpdateSettings({
             />
           </label>
           <label className="setting-row update-setting">
-            <span>
-              {t("autoUpdate")}
-            </span>
+            <span>{t("autoUpdate")}</span>
             <input
               type="checkbox"
               role="switch"
-              checked={state.preferences.autoUpdate}
+              checked={
+                state.channel === "stable" && state.preferences.autoUpdate
+              }
+              disabled={state.channel === "nightly"}
               onChange={(event) =>
                 controller.setPreference("autoUpdate", event.target.checked)
               }

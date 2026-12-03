@@ -25,7 +25,9 @@ import java.io.InputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -36,7 +38,7 @@ import javax.net.ssl.HttpsURLConnection;
 /** Public release checks do not use Librus sessions, account storage or GitHub tokens. */
 @CapacitorPlugin(name = "AppUpdater")
 public class AppUpdaterPlugin extends Plugin {
-    private static final String LATEST = "https://api.github.com/repos/" + UpdatePolicy.REPOSITORY + "/releases/latest";
+    private static final String API = "https://api.github.com/repos/" + UpdatePolicy.REPOSITORY;
     private static final long MAX_APK_BYTES = 150L * 1024 * 1024;
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final AtomicBoolean installing = new AtomicBoolean();
@@ -92,7 +94,7 @@ public class AppUpdaterPlugin extends Plugin {
         worker.execute(() -> {
             try {
                 String current = installed().versionName;
-                Release release = latest(current);
+                Release release = latest(current, channel(call));
                 call.resolve(new JSObject().put("currentVersion", current)
                     .put("release", release == null ? JSONObject.NULL : release.json()));
             } catch (UpdateError error) { call.reject(error.getMessage()); }
@@ -100,14 +102,45 @@ public class AppUpdaterPlugin extends Plugin {
         });
     }
 
-    private Release latest(String current) throws Exception {
-        JSONObject release = new JSONObject(readJson());
-        if (release.optBoolean("draft") || release.optBoolean("prerelease")) throw new UpdateError("updatesUnavailable");
-        String tag = release.optString("tag_name");
-        String version;
-        try { version = UpdatePolicy.version(tag); }
+    private static UpdatePolicy.Channel channel(PluginCall call) throws UpdateError {
+        try { return UpdatePolicy.Channel.parse(call.getString("channel")); }
         catch (IllegalArgumentException ignored) { throw new UpdateError("updatesUnavailable"); }
-        if (!UpdatePolicy.newer(version, current)) return null;
+    }
+
+    private static final class Candidate {
+        final String tag, target;
+        final Release release;
+        Candidate(String tag, String target, Release release) {
+            this.tag = tag; this.target = target; this.release = release;
+        }
+    }
+
+    private Release latest(String current, UpdatePolicy.Channel channel) throws Exception {
+        JSONArray releases = new JSONArray(readJson("/releases?per_page=30"));
+        List<Candidate> candidates = new ArrayList<>();
+        for (int i = 0; i < releases.length(); i++) {
+            JSONObject item = releases.getJSONObject(i);
+            String tag = item.optString("tag_name");
+            String version = UpdatePolicy.releaseVersion(tag, item.getBoolean("draft"), item.getBoolean("prerelease"), channel);
+            if (version == null || !UpdatePolicy.newer(version, current)) continue;
+            String target = item.optString("target_commitish");
+            if (!channel.branch.equals(target) && (channel == UpdatePolicy.Channel.NIGHTLY || !UpdatePolicy.sha(target))) continue;
+            Release release = matchingAsset(item, tag, version);
+            if (release != null) candidates.add(new Candidate(tag, target, release));
+        }
+        if (candidates.isEmpty()) return null;
+        candidates.sort((left, right) -> UpdatePolicy.newer(left.release.version, right.release.version) ? -1
+            : UpdatePolicy.newer(right.release.version, left.release.version) ? 1 : 0);
+        String branch = branchCommit(channel);
+        // Keep the unauthenticated updater bounded, even if a repository contains many irrelevant releases.
+        for (int i = 0; i < Math.min(candidates.size(), 8); i++) {
+            Candidate candidate = candidates.get(i);
+            if (onBranch(candidate, branch, channel)) return candidate.release;
+        }
+        return null;
+    }
+
+    private static Release matchingAsset(JSONObject release, String tag, String version) throws Exception {
         JSONArray assets = release.getJSONArray("assets");
         for (int index = 0; index < assets.length(); index++) {
             JSONObject asset = assets.getJSONObject(index);
@@ -119,13 +152,52 @@ public class AppUpdaterPlugin extends Plugin {
                 return new Release(version, url, digest.substring(7).toLowerCase(Locale.ROOT), release.optString("body"), size);
             }
         }
-        throw new UpdateError("updatesUnavailable");
+        return null;
+    }
+
+    private String branchCommit(UpdatePolicy.Channel channel) throws Exception {
+        String ref = "refs/heads/" + channel.branch;
+        JSONObject metadata = new JSONObject(readJson("/git/ref/heads/" + channel.branch));
+        JSONObject object = metadata.getJSONObject("object");
+        String sha = object.optString("sha");
+        if (!ref.equals(metadata.optString("ref")) || !"commit".equals(object.optString("type")) || !UpdatePolicy.sha(sha))
+            throw new UpdateError("updatesUnavailable");
+        return sha;
+    }
+
+    private boolean onBranch(Candidate candidate, String branch, UpdatePolicy.Channel channel) throws Exception {
+        String tag = candidate.tag;
+        try {
+            JSONObject metadata = new JSONObject(readJson("/git/ref/tags/" + tag));
+            if (!("refs/tags/" + tag).equals(metadata.optString("ref"))) return false;
+            JSONObject object = metadata.getJSONObject("object");
+            for (int depth = 0; depth < 5; depth++) {
+                String sha = object.optString("sha");
+                if (!UpdatePolicy.sha(sha)) return false;
+                String type = object.optString("type");
+                if ("commit".equals(type)) {
+                    if (!UpdatePolicy.targetBranch(candidate.target, sha, channel)) return false;
+                    if (sha.equals(branch)) return true;
+                    JSONObject comparison = new JSONObject(readJson("/compare/" + sha + "..." + branch + "?per_page=1"));
+                    return UpdatePolicy.onBranch(sha, comparison.getJSONObject("merge_base_commit").optString("sha"),
+                        comparison.optString("status"));
+                }
+                if (!"tag".equals(type)) return false;
+                JSONObject annotated = new JSONObject(readJson("/git/tags/" + sha));
+                if (!sha.equals(annotated.optString("sha"))) return false;
+                object = annotated.getJSONObject("object");
+            }
+            return false;
+        } catch (UpdateError error) {
+            if ("updatesUnavailable".equals(error.getMessage())) return false; // Tag disappeared; never fall back across channels.
+            throw error;
+        }
     }
 
     private HttpsURLConnection connect(String address, boolean json) throws Exception {
         URL url = new URL(address);
         for (int redirects = 0; redirects <= 5; redirects++) {
-            if (!UpdatePolicy.transportUrl(url.toString())) throw new UpdateError("updateVerificationFailed");
+            if (!(json ? UpdatePolicy.metadataUrl(url.toString()) : UpdatePolicy.transportUrl(url.toString()))) throw new UpdateError("updateVerificationFailed");
             HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(15_000);
@@ -152,8 +224,8 @@ public class AppUpdaterPlugin extends Plugin {
         throw new UpdateError("updateDownloadFailed");
     }
 
-    private String readJson() throws Exception {
-        HttpsURLConnection connection = connect(LATEST, true);
+    private String readJson(String path) throws Exception {
+        HttpsURLConnection connection = connect(API + path, true);
         try (InputStream input = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             int count;
@@ -171,7 +243,7 @@ public class AppUpdaterPlugin extends Plugin {
         worker.execute(() -> {
             try {
                 // Re-fetch trusted metadata. JavaScript never supplies a download URL or checksum.
-                Release release = latest(installed().versionName);
+                Release release = latest(installed().versionName, channel(call));
                 if (release == null || !release.version.equals(call.getString("version"))) throw new UpdateError("updateChanged");
                 download(release);
                 prepared = release;
