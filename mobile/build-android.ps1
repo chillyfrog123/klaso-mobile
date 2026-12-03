@@ -28,12 +28,12 @@ try {
 } finally { Pop-Location }
 Push-Location android
 try {
-    ./gradlew.bat :app:assembleDebug --console=plain @gradleExtra
+    ./gradlew.bat :app:assembleRelease --console=plain @gradleExtra
     Check-Exit 'Android package'
 } finally { Pop-Location }
 New-Item -ItemType Directory -Force artifacts | Out-Null
 $versionName = (Select-String -Path 'android/app/build.gradle' -Pattern 'versionName "([^"]+)"').Matches.Groups[1].Value
-$apkPath = "artifacts/klaso-mobile-$versionName-arm64-debug.apk"
-Copy-Item -LiteralPath 'android/app/build/outputs/apk/debug/app-debug.apk' -Destination $apkPath -Force
+$apkPath = "artifacts/klaso-mobile-$versionName-arm64-release.apk"
+Copy-Item -LiteralPath 'android/app/build/outputs/apk/release/app-release.apk' -Destination $apkPath -Force
 Get-FileHash $apkPath -Algorithm SHA256
 Write-Host "APK: mobile/$apkPath"

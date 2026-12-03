@@ -7,8 +7,8 @@ android {
         applicationId "pl.libruslite.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "0.1.8"
+        versionCode 11
+        versionName "0.1.8.2"
         ndk { abiFilters 'arm64-v8a' }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -19,6 +19,9 @@ android {
     }
     buildTypes {
         release {
+            debuggable false
+            // Keep the installed APK's signing identity for sideload upgrades.
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

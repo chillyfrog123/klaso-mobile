@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appName: "Klaso Mobile",
   webDir: "dist",
   loggingBehavior: "none",
-  android: { allowMixedContent: false },
+  android: { allowMixedContent: false, webContentsDebuggingEnabled: false },
   server: { androidScheme: "https" },
   plugins: {
     SystemBars: {

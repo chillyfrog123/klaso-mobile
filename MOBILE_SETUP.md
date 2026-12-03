@@ -55,7 +55,7 @@ npm run android:sync
 cd rust
 cargo ndk -t arm64-v8a --platform 24 -o ../android/app/src/main/jniLibs build --release --locked
 cd ../android
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
 The Gradle build refuses to package the app if the Rust library is missing. Only ARM64 is packaged to keep the download small. An x86 emulator build requires adding the Rust x86_64 Android target, building that ABI, and changing `abiFilters`; it is not part of the delivered APK.
