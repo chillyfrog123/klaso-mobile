@@ -373,7 +373,7 @@ test("attendance summary offers two orders and shows excused and released lesson
 test("attendance strip keeps explicit school codes before the details are opened", async ({ page }) => {
   const fixture = JSON.parse(readFileSync("src/demo.json", "utf8"));
   fixture.Attendance.Attendance = [
-    { date: "2026-11-09", lesson: "1", subject: "Matematyka", kind: "Nieobecno\u015b\u0107 (NU)", present: false },
+    { date: "2026-11-09", lesson: "1", subject: "Matematyka", kind: "Nieobecno\u015b\u0107 uspr.", present: false },
     { date: "2026-11-09", lesson: "2", subject: "Matematyka", kind: "Nieobecno\u015b\u0107 (Z)", present: false },
     { date: "2026-11-09", lesson: "3", subject: "Matematyka", kind: "Nieobecno\u015b\u0107", present: false },
   ];

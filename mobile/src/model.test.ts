@@ -264,3 +264,9 @@ it("keeps the explicit school status when the exported label also says absence",
   expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 (nieusp.)", false))).toBe(1);
   expect(attendanceType(entry("A", "N", false))).toBe(1);
 });
+
+it("classifies Librus abbreviated attendance labels from live data", () => {
+  expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 uspr.", false))).toBe(2);
+  expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 (uspr.)", false))).toBe(2);
+  expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 nieuspr.", false))).toBe(1);
+});
