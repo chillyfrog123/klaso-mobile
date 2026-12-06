@@ -8,46 +8,32 @@
   align-items: center;
   gap: 4px;
 }
-.topbar .calendar-heading-switch {
+.schedule-switch {
   display: inline-flex;
-  gap: 2px;
-  min-height: 44px;
-  min-width: 0;
+  align-items: stretch;
   max-width: 100%;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  justify-content: flex-start;
+  padding: 2px;
+  border-radius: 14px;
+  background: var(--md-container, rgba(var(--accent-rgb), 0.06));
 }
-.calendar-heading-switch > svg {
-  flex: 0 0 auto;
-  color: var(--muted);
-}
-.calendar-heading-switch > span {
+.topbar .schedule-switch button {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 4px clamp(6px, 1.8vw, 14px);
+  background: transparent;
+  color: var(--muted);
+  font-size: clamp(13px, 3.5vw, 15px);
+  line-height: 1.2;
 }
-.calendar-heading-in {
-  animation: calendar-heading-in 160ms ease-out both;
+.topbar .schedule-switch button[aria-pressed="true"] {
+  background: var(--md-primary-container, rgba(var(--accent-rgb), 0.12));
+  color: var(--md-on-primary-container, var(--accent));
+  font-weight: 700;
 }
-.calendar-heading-out {
-  animation: calendar-heading-out 160ms ease-out both;
-}
-@keyframes calendar-heading-in {
-  from {
-    opacity: 0;
-    transform: translateX(10px);
-  }
-}
-@keyframes calendar-heading-out {
-  from {
-    opacity: 0;
-    transform: translateX(-10px);
+@media (max-width: 600px) {
+  .topbar[data-tab="Timetable"] > :is(.brand, .profile-button) {
+    display: none;
   }
 }
 .topbar .calendar-filter-trigger {

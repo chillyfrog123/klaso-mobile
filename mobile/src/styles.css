@@ -263,9 +263,9 @@ main {
   border-radius: 12px;
 }
 .bottom-nav small {
-  font-size: 10px;
+  font-size: clamp(10.5px, 3vw, 12px);
   font-weight: 600;
-  line-height: 1.7;
+  line-height: 1.4;
   white-space: nowrap;
 }
 .bottom-nav .active {
@@ -1159,6 +1159,12 @@ main {
 .reading .mail-list {
   display: none;
 }
+@media (width < 700px) {
+  .reading-message > .search-box,
+  .reading-message > .read-hint {
+    display: none;
+  }
+}
 .notice {
   padding: 14px;
   margin-top: 8px;
@@ -1406,6 +1412,10 @@ dd {
   }
 }
 @media (max-width: 360px) {
+  .bottom-nav button {
+    flex: 1 1 auto;
+    min-width: 44px;
+  }
   main {
     padding-left: 16px;
     padding-right: 16px;
@@ -1422,9 +1432,6 @@ dd {
   }
   .average {
     font-size: 11px;
-  }
-  .bottom-nav small {
-    font-size: 9px;
   }
   .summary-card h2 {
     font-size: 26px;

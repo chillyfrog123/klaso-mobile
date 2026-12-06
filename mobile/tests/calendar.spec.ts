@@ -19,6 +19,14 @@ test("calendar switches week and month and opens event details", async ({
   await expect(
     page.getByRole("button", { name: "Week", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
+  const testEvent = page.getByRole("button", {
+    name: "Algebra test",
+    exact: true,
+  });
+  await expect(testEvent).toBeVisible();
+  expect((await testEvent.boundingBox())!.width).toBeGreaterThan(220);
+  await expect(testEvent).toContainText("08:10");
+  await expect(testEvent).toContainText("Matematyka");
   await page.getByRole("button", { name: "Month", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Month", exact: true }),
@@ -35,6 +43,29 @@ test("calendar switches week and month and opens event details", async ({
   ).toBe(7);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
+  );
+  const dateButton = (day: string) =>
+    days.filter({ has: page.locator(`time[datetime="${day}"]`) });
+  await dateButton("2026-11-09").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(dateButton("2026-11-10")).toBeFocused();
+  await expect(dateButton("2026-11-10")).toHaveAttribute("aria-pressed", "true");
+  await dateButton("2026-11-11").click();
+  await expect(dateButton("2026-11-11")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page
+    .getByRole("button", { name: "Teacher absent", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("Teacher absent");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await dateButton("2026-11-10").click();
+  await expect(page.getByText("No school events on this day")).toBeVisible();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(dateButton("2026-11-09")).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
   await page.getByRole("button", { name: /Algebra test/ }).click();
   await expect(page.getByRole("dialog")).toContainText("Algebra test");

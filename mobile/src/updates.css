@@ -384,18 +384,30 @@
   gap: 8px;
   margin-top: 14px;
 }
-.grade-filters .filter-chips {
+.grade-filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
-.grade-filters .filter-chips button {
-  justify-content: center;
-  padding: 4px;
-  min-height: 38px;
-  font-size: 11px;
-  line-height: 1.15;
+.grade-filters .filter-chips {
+  display: contents;
+}
+.grade-filters .filter-chips button,
+.grade-filters > .choice-trigger {
+  min-height: 44px;
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 1.25;
   text-align: center;
+}
+.grade-filters > .choice-trigger {
+  justify-content: space-between;
+  padding-inline: 12px;
+}
+@media (min-width: 580px) {
+  .grade-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .topbar .refresh[data-freshness] {

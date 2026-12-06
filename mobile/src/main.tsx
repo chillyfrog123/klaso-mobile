@@ -203,6 +203,9 @@ function App() {
   const [day, setDay] = useState(clock.dayIndex);
   const [viewWeek, setViewWeek] = useState(false);
   const [calendarMode, setCalendarMode] = useState(false);
+  React.useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab, calendarMode]);
   const [calendarView, setCalendarView] = useState<CalendarView>("week");
   const [calendarAnchor, setCalendarAnchor] = useState(clock.date);
   const [calendarRefresh, setCalendarRefresh] = useState(0);
@@ -460,7 +463,7 @@ function App() {
       return true;
     }
     if (dismissTextSelection()) return true;
-    if (about) {
+    if (tab === "Profile" && about) {
       setAbout(false);
       return true;
     }
@@ -667,6 +670,13 @@ function App() {
     gate.current.begin("detail");
     setDetailBusy(false);
   };
+  function openTab(destination: Tab) {
+    if (reading) closeReader();
+    setSheet(null);
+    setAbout(false);
+    setTab(destination);
+    if (tab === destination) window.scrollTo(0, 0);
+  }
   const reader = () => (
     <article className={"reader card " + (reading ? "has-message" : "")}>
       {reading ? (
@@ -816,7 +826,8 @@ function App() {
           loading={schoolCalendar.busy}
           labels={{
             week: t("week"), month: t("calendarMonth"), previous: t("calendarPrevious"),
-            next: t("calendarNext"), today: t("today"), empty: t("calendarEmpty"), loading: t("loading"),
+            next: t("calendarNext"), today: t("calendarToday"), empty: t("calendarEmpty"),
+            emptyDay: t("calendarEmptyDay"), events: t("calendarEvents"), lesson: t("lesson"), loading: t("loading"),
           }}
           onAnchorChange={setCalendarAnchor}
           onViewChange={setCalendarView}
@@ -993,8 +1004,8 @@ function App() {
     const subjects = [...new Set(rows.map((g) => g.subject))].sort();
     return (
       <>
-        <div className="grade-filters">
-          <div className="filter-chips" aria-label={t("gradeDisplay")}>
+        <div className="grade-filters" role="group" aria-label={t("gradeDisplay")}>
+          <div className="filter-chips">
             <button
               aria-pressed={gradeView === "all"}
               className={gradeView === "all" ? "active" : ""}
@@ -1007,17 +1018,31 @@ function App() {
               className={gradeView === "newSinceLogin" ? "active" : ""}
               onClick={() => setGradeView("newSinceLogin")}
             >
-              {t("newSinceLogin")} <span aria-hidden="true">({newCount})</span>
+              <span>
+                {t("newSinceLogin")}<span aria-hidden="true">&nbsp;({newCount})</span>
+              </span>
             </button>
             <button
               aria-pressed={gradeView === "newThisWeek"}
               className={gradeView === "newThisWeek" ? "active" : ""}
               onClick={() => setGradeView("newThisWeek")}
             >
-              {t("newThisWeek")}{" "}
-              <span aria-hidden="true">({weeklyRows.length})</span>
+              <span>
+                {t("newThisWeek")}<span aria-hidden="true">&nbsp;({weeklyRows.length})</span>
+              </span>
             </button>
           </div>
+          <Choice
+            label={t("semester")}
+            value={semester}
+            onChange={(v) => setSemester(Number(v))}
+            close={t("close")}
+            options={[
+              { value: 0, label: t("allSemesters") },
+              { value: 1, label: t("semester") + " 1" },
+              { value: 2, label: t("semester") + " 2" },
+            ]}
+          />
         </div>
         <div className="summary-card">
           <div>
@@ -1055,20 +1080,6 @@ function App() {
         </article>
         <div className="section-toolbar">
           <h2>{t("subjects")}</h2>
-          <label>
-            <span className="sr-only">{t("semester")}</span>
-            <Choice
-              label={t("semester")}
-              value={semester}
-              onChange={(v) => setSemester(Number(v))}
-              close={t("close")}
-              options={[
-                { value: 0, label: t("allSemesters") },
-                { value: 1, label: t("semester") + " 1" },
-                { value: 2, label: t("semester") + " 2" },
-              ]}
-            />
-          </label>
         </div>
         <div className="subjects">
           {subjects.map((subject, index) => (
@@ -1338,23 +1349,22 @@ function App() {
     const notices = payload?.Notices;
     const query = search.toLocaleLowerCase();
     return (
-      <>
-        <div className="segmented glass" aria-label={t("Messages")}>
+      <div className={inbox && reading ? "reading-message" : undefined}>
+        <div className="segmented glass" role="group" aria-label={t("Messages")}>
           <button
             className={inbox ? "active" : ""}
+            aria-pressed={inbox}
             onClick={() => {
+              if (reading) closeReader();
               setInbox(true);
-              setSearch("");
             }}
           >
             {t("Inbox")}
           </button>
           <button
             className={!inbox ? "active" : ""}
-            onClick={() => {
-              setInbox(false);
-              setSearch("");
-            }}
+            aria-pressed={!inbox}
+            onClick={() => setInbox(false)}
           >
             {t("Notices")}
           </button>
@@ -1489,7 +1499,7 @@ function App() {
               empty()}
           </div>
         )}
-      </>
+      </div>
     );
   }
   async function switchAccount(owner: string) {
@@ -1722,14 +1732,14 @@ function App() {
   }
   return (
     <div className="app">
-      <header className="topbar glass">
+      <header className="topbar glass" data-tab={tab}>
         <a
           className="brand"
           aria-label={t("Timetable")}
           href="#"
           onClick={(e) => {
             e.preventDefault();
-            setTab("Timetable");
+            openTab("Timetable");
           }}
         >
           <span className="brand-mark">
@@ -1738,26 +1748,31 @@ function App() {
         </a>
         <div className="page-heading">
           <div className="topbar-title">
-            <h1 aria-label={t(tab === "Timetable" && calendarMode ? "schoolCalendar" : tab)}>
-              {tab === "Timetable" ? (
-                <button
-                  type="button"
-                  className="calendar-heading-switch"
-                  aria-label={t(calendarMode ? "calendarSwitchOff" : "calendarSwitchOn")}
-                  onClick={() => {
-                    setSheet(null);
-                    setError(null);
-                    setCalendarMode(!calendarMode);
-                  }}
-                >
-                  <ChevronLeft size={15} aria-hidden="true" />
-                  <span key={String(calendarMode)} className={calendarMode ? "calendar-heading-in" : "calendar-heading-out"}>
-                    {t(calendarMode ? "schoolCalendar" : "Timetable")}
-                  </span>
-                  <ChevronRight size={15} aria-hidden="true" />
-                </button>
-              ) : t(tab)}
+            <h1 id="page-title" className={tab === "Timetable" ? "sr-only" : undefined}>
+              {t(tab === "Timetable" && calendarMode ? "schoolCalendar" : tab)}
             </h1>
+            {tab === "Timetable" && (
+              <div className="schedule-switch" role="group" aria-labelledby="page-title">
+                {(["Timetable", "schoolCalendar"] as const).map((view) => {
+                  const isCalendar = view === "schoolCalendar";
+                  return (
+                    <button
+                      type="button"
+                      key={view}
+                      aria-label={t(isCalendar ? "calendarSwitchOn" : "calendarSwitchOff")}
+                      aria-pressed={calendarMode === isCalendar}
+                      onClick={() => {
+                        setSheet(null);
+                        setError(null);
+                        setCalendarMode(isCalendar);
+                      }}
+                    >
+                      {t(view)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
           {tab !== "Profile" && (account || demo) && (
             <div className="topbar-actions">
@@ -1789,7 +1804,7 @@ function App() {
         <button
           className="profile-button"
           aria-label={t("Profile")}
-          onClick={() => setTab("Profile")}
+          onClick={() => openTab("Profile")}
         >
           <UserRound size={20} />
         </button>
@@ -1856,11 +1871,7 @@ function App() {
               key={item}
               aria-current={tab === item ? "page" : undefined}
               className={tab === item ? "active" : ""}
-              onClick={() => {
-                setTab(item);
-                setReading(null);
-                setSheet(null);
-              }}
+              onClick={() => openTab(item)}
             >
               <span>
                 <Icon size={21} />
