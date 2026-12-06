@@ -51,11 +51,7 @@
   background: var(--md-surface);
   border-radius: 0;
 }
-:root[data-design="material"] .brand {
-  font-weight: 550;
-  letter-spacing: -0.6px;
-}
-:root[data-design="material"] .brand-mark {
+:root[data-design="material"] .tab-icon {
   border-radius: 12px;
   background: var(--md-primary-container);
 }

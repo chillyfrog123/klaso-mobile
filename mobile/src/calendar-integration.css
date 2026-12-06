@@ -31,9 +31,21 @@
   color: var(--md-on-primary-container, var(--accent));
   font-weight: 700;
 }
-@media (max-width: 600px) {
-  .topbar[data-tab="Timetable"] > :is(.brand, .profile-button) {
-    display: none;
+@media (max-width: 400px) {
+  .topbar[data-tab="Timetable"] {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .topbar[data-tab="Timetable"] .tab-icon {
+    flex-basis: 28px;
+    height: 30px;
+  }
+  .topbar[data-tab="Timetable"] :is(.page-heading, .topbar-actions) {
+    gap: 2px;
+  }
+  .topbar .schedule-switch button {
+    min-width: min-content;
+    padding-inline: 2px;
   }
 }
 .topbar .calendar-filter-trigger {

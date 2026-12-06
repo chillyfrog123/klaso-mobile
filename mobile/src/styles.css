@@ -169,31 +169,14 @@ svg {
   top: 0;
   z-index: 10;
 }
-.brand {
-  display: flex;
-  min-width: 44px;
-  min-height: 44px;
-  align-items: center;
-  gap: 7px;
-  color: #14253b;
-  font-size: 22px;
-  font-weight: 750;
-  letter-spacing: -0.8px;
-  text-decoration: none;
-}
-.brand > span:last-child {
-  font-weight: 400;
-  color: var(--muted);
-}
-.brand-mark {
-  color: var(--accent);
-  margin-right: 3px;
-  width: 35px;
-  height: 35px;
-  border-radius: 11px;
-  background: rgba(var(--accent-rgb), 0.09);
+.tab-icon {
   display: grid;
   place-items: center;
+  flex: 0 0 35px;
+  height: 35px;
+  border-radius: 11px;
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.09);
 }
 .profile-button {
   border: 1px solid #dce4ef;

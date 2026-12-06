@@ -206,7 +206,6 @@
 :root[data-mode="dark"] .topbar {
   background: #151b26;
 }
-:root[data-mode="dark"] .brand,
 :root[data-mode="dark"] .privacy h3 {
   color: #e4e8f1;
 }

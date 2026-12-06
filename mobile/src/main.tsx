@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App as NativeApp } from "@capacitor/app";
 import {
   CalendarDays,
+  CalendarRange,
   GraduationCap,
   CheckCheck,
   Mail,
@@ -1730,22 +1731,13 @@ function App() {
       </>
     );
   }
+  const TabIcon = tab === "Timetable" && calendarMode ? CalendarRange : icons[tab];
   return (
     <div className="app">
       <header className="topbar glass" data-tab={tab}>
-        <a
-          className="brand"
-          aria-label={t("Timetable")}
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            openTab("Timetable");
-          }}
-        >
-          <span className="brand-mark">
-            <BookOpen size={21} />
-          </span>
-        </a>
+        <span className="tab-icon" aria-hidden="true">
+          <TabIcon size={21} />
+        </span>
         <div className="page-heading">
           <div className="topbar-title">
             <h1 id="page-title" className={tab === "Timetable" ? "sr-only" : undefined}>
@@ -1782,12 +1774,6 @@ function App() {
                   <SlidersHorizontal size={18} aria-hidden="true" />
                 </button>
               )}
-              {tab === "Timetable" && !calendarMode && (
-                <button type="button" className="calendar-filter-trigger" aria-label={t("calendarFilter")}
-                  title={t("calendarFilter")} aria-haspopup="dialog" onClick={() => calendarFilter.current?.showModal()}>
-                  <Settings size={18} aria-hidden="true" />
-                </button>
-              )}
               <RefreshButton
                 updated={tab === "Timetable" && calendarMode ? schoolCalendar.updated : snapshot?.updated}
                 busy={tab === "Timetable" && calendarMode ? schoolCalendar.busy : busy}
@@ -1798,6 +1784,12 @@ function App() {
                   if (tab !== "Timetable" || !calendarMode) void refresh();
                 }}
               />
+              {tab === "Timetable" && !calendarMode && (
+                <button type="button" className="calendar-filter-trigger" aria-label={t("calendarFilter")}
+                  title={t("calendarFilter")} aria-haspopup="dialog" onClick={() => calendarFilter.current?.showModal()}>
+                  <Settings size={18} aria-hidden="true" />
+                </button>
+              )}
             </div>
           )}
         </div>
