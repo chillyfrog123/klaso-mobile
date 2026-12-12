@@ -1445,14 +1445,14 @@ dd {
   padding: 0;
 }
 .grade-stack {
-  padding: 0 2px 0 24px;
+  padding: 0 2px 0 14px;
   isolation: isolate;
 }
 .grade-stack .grade-back {
   position: absolute;
   left: 0;
   width: 44px;
-  padding: 0 25px 0 0;
+  padding: 0;
   font-size: 13px;
   transform: rotate(-13deg) scale(0.91);
 }
