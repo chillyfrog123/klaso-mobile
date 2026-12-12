@@ -1,0 +1,54 @@
+AntiFeatures:
+  NonFreeNet:
+    en-US: Live school data requires the proprietary Librus Synergia service.
+Categories:
+  - Schedule
+  - Science & Education
+License: MIT
+SourceCode: https://github.com/chillyfrog123/klaso-mobile
+IssueTracker: https://github.com/chillyfrog123/klaso-mobile/issues
+
+AutoName: Klaso
+
+RepoType: git
+Repo: https://github.com/chillyfrog123/klaso-mobile.git
+
+Builds:
+  - versionName: 0.1.8.3
+    versionCode: 12
+    commit: b8434dc962c25eb18954f3ec3fa34c600537b86c
+    subdir: mobile/android/app
+    sudo:
+      - apt-get update
+      - apt-get install -y openjdk-21-jdk-headless
+      - update-alternatives --set java /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+    gradle:
+      - yes
+    prebuild:
+      - cd ../..
+      - curl -fsSL https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz
+        -o /tmp/node.tar.xz
+      - echo '4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb  /tmp/node.tar.xz'
+        | sha256sum -c -
+      - tar -xf /tmp/node.tar.xz -C /tmp
+      - export PATH=/tmp/node-v24.22.3-linux-x64/bin:$PATH
+      - npm ci --ignore-scripts --no-audit --no-fund
+      - npm run android:sync
+      - npm prune --omit=dev --ignore-scripts --no-audit --no-fund
+      - curl -fsSL https://static.rust-lang.org/rustup/archive/1.28.2/x86_64-unknown-linux-gnu/rustup-init
+        -o /tmp/rustup-init
+      - echo '20a06e644b0d9bd2fbdbfd52d42540bdde820ea7df86e92e533c073da0cdd43c  /tmp/rustup-init'
+        | sha256sum -c -
+      - chmod +x /tmp/rustup-init
+      - /tmp/rustup-init -y --profile minimal --default-toolchain 1.100.1 --target
+        aarch64-linux-android
+    build:
+      - export PATH=/tmp/node-v24.22.3-linux-x64/bin:$PATH
+      - . "$HOME/.cargo/env"
+      - ../../build-rust-android.sh
+    ndk: r28c
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^fdroid-v[0-9.]+$
+CurrentVersion: 0.1.8.3
+CurrentVersionCode: 12

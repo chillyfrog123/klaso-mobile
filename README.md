@@ -1,12 +1,10 @@
-# Klaso Mobile
+# Klaso for F-Droid
 
 A lightweight, unofficial mobile companion for Librus Synergia. Android first, with Material You styling and a React/Capacitor interface backed by Rust code adapted from [Librus Lite](https://github.com/chillyfrog123/librus-lite).
 
-## Download
+## Distribution
 
-Get the **Android ARM64 APK** from [GitHub Releases](https://github.com/chillyfrog123/klaso-mobile/releases). Version **0.1.4** requires Android 7.0 / API 24 or later. The current APK is a debug-signed development build.
-
-Copy the APK to your phone and open it to install. Try **Profile → Explore offline demo** for fictional data, or sign in with your Synergia account.
+This branch builds an unsigned ARM64 APK for F-Droid review. It requires Android 7.0 or newer. See the [submission notes](fdroid/README.md) for the build recipe and review steps. F-Droid signs the APK if accepted. GitHub builds use a different key and cannot update an F-Droid installation in place.
 
 ## Features
 
@@ -18,7 +16,7 @@ Copy the APK to your phone and open it to install. Try **Profile → Explore off
 - English / Polski, System / Light / Dark themes and four accent colors.
 - Material You on Android; Liquid Glass in the iPhone preview.
 - Compact headers, cards and spacing to fit more school information on screen.
-- Update checks and prompts, with optional automatic downloads off by default.
+- Profile → App updates → Check for updates opens the latest release notes on GitHub. Install updates through F-Droid.
 
 A native iOS build is not yet available. The Swift storage/bridge adapter and device validation remain future work.
 
