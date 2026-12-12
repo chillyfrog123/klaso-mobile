@@ -20,7 +20,24 @@ export type Monitoring = {
   permission: "granted" | "denied" | "prompt";
   background: boolean;
 };
+export type Recipient = { id: string; name: string; unavailable?: boolean };
 interface Bridge {
+  directory(options: {
+    owner: string;
+    group?: string;
+  }): Promise<{ options: Recipient[] }>;
+  sendMessage(options: {
+    owner: string;
+    ids: string[];
+    subject: string;
+    body: string;
+  }): Promise<void>;
+  openLink(options: { url: string }): Promise<void>;
+  openAttachment(options: {
+    owner: string;
+    id: string;
+    file: string;
+  }): Promise<void>;
   bootstrap(): Promise<Bootstrap>;
   login(options: {
     login: string;

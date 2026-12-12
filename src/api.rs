@@ -306,7 +306,7 @@ fn has_session_cookie(jar: &Jar) -> bool {
 }
 
 impl Session {
-    fn client(&self) -> Client {
+    pub(crate) fn client(&self) -> Client {
         self.client
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -440,7 +440,7 @@ impl Session {
         Ok(session)
     }
 
-    fn get_url(&self, url: &str) -> Result<Value> {
+    pub(crate) fn get_url(&self, url: &str) -> Result<Value> {
         let generation = self.generation.load(Ordering::Acquire);
         retry_expired(
             || {
@@ -451,6 +451,9 @@ impl Session {
                     ));
                 }
                 if url.starts_with("https://wiadomosci.librus.pl/api/") {
+                    if !self.is_authenticated() {
+                        return Err(SessionExpired.into());
+                    }
                     self.prepare_messages()?;
                 }
                 self.request_json(url)
@@ -848,13 +851,17 @@ impl Session {
     }
 
     pub fn message_detail(&self, id: &str) -> Result<data::Message> {
+        Ok(data::message(&self.message_data(id)?, true))
+    }
+
+    pub(crate) fn message_data(&self, id: &str) -> Result<Value> {
         let url = message_url(id)?;
         let value = self.get_url(url.as_str())?;
         let item = value.get("data").filter(|v| v.is_object()).context(tr!(
             "Librus zwrócił nieoczekiwany format wiadomości",
             "Librus returned an unexpected message format"
         ))?;
-        Ok(data::message(item, true))
+        Ok(item.clone())
     }
 
     pub fn logout(&self) -> Result<()> {

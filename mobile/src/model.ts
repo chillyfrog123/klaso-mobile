@@ -176,6 +176,7 @@ export type Message = {
   date: string;
   unread: boolean;
   attachments: string[];
+  attachmentIds?: string[];
   has_files: boolean;
 };
 export type Notice = {

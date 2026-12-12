@@ -14,6 +14,8 @@ Copy the APK to your phone and open it to install. Try **Profile → Explore off
 - Academic grades and averages, with separate behavior grades.
 - Attendance grouped by day, with horizontal lesson entries and filters.
 - Paginated inbox, message reader and school notices.
+- Compose messages for teachers and other school staff from the signed-in inbox. Search by name and select recipients across groups.
+- Open message links and attachment downloads in Android browser tabs. Librus may show a redirect or file preparation page.
 - Multiple encrypted remembered accounts and separate cached datasets.
 - English / Polski, System / Light / Dark themes and four accent colors.
 - Material You on Android; Liquid Glass in the iPhone preview.
