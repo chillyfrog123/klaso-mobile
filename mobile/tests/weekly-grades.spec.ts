@@ -1,21 +1,26 @@
 import { test, expect, type Page } from "@playwright/test";
 import data from "../src/demo.json" with { type: "json" };
 
-async function weeklyGrades(page: Page, now = "2026-11-20T12:00:00Z") {
+async function weeklyGrades(
+  page: Page,
+  now = "2026-11-20T12:00:00Z",
+  corrected = false,
+) {
   await page.clock.install({ time: new Date(now) });
-  await page.addInitScript((fixtures) => {
+  await page.addInitScript(({ fixtures, corrected }) => {
     localStorage.setItem("language", "pl");
     const payload = structuredClone(fixtures.Grades);
     const base = payload.Grades.items[0];
     payload.Grades.items = [
       ["previous-week", "2026-11-15", "1", "1"],
-      ["monday", "2026-11-16", "1", "2"],
+      ["monday", "2026-11-16", "1", corrected ? "5" : "2"],
       ["friday", "2026-11-20", "2", "4"],
       ["sunday", "2026-11-22", "2", "6"],
       ["next-week", "2026-11-23", "1", "3"],
       ["undated", "", "1", "5"],
     ].map(([id, date, semester, value]) => ({
       ...base,
+      previous_id: corrected && id === "monday" ? "previous-week" : undefined,
       id,
       date,
       semester,
@@ -30,7 +35,7 @@ async function weeklyGrades(page: Page, now = "2026-11-20T12:00:00Z") {
     const updated = "2026-11-20T12:00:00Z";
     const snapshot = { payload, updated };
     const activity = {
-      newGradeIds: ["id:previous-week", "id:friday"],
+      newGradeIds: corrected ? ["id:monday"] : ["id:previous-week", "id:friday"],
       baselineReady: true,
       since: "2026-11-19T12:00:00Z",
       updated,
@@ -53,7 +58,7 @@ async function weeklyGrades(page: Page, now = "2026-11-20T12:00:00Z") {
         throw Error("requestFailed");
       },
     };
-  }, data);
+  }, { fixtures: data, corrected });
   await page.route(/\/src\/bridge\.ts(?:\?.*)?$/, (route) =>
     route.fulfill({
       contentType: "application/javascript",
@@ -127,4 +132,25 @@ test("weekly grades show their own empty state", async ({ page }) => {
       exact: true,
     }),
   ).toBeVisible();
+});
+
+test("corrections share one button and retain the original outside the week", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await weeklyGrades(page, undefined, true);
+  await expect(page.locator(".grade-row button")).toHaveCount(5);
+  const stack = page.getByRole("button", { name: /Poprawa oceny 1 → 5/ });
+  await expect(stack).toBeVisible();
+  await page
+    .locator(".subject.card")
+    .screenshot({ path: "artifacts/grade-stack.png" });
+  await page.getByRole("button", { name: "Nowe w tym tygodniu" }).click();
+  await stack.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator(".grade")).toHaveText(["1", "5"]);
+  await expect(dialog.getByText("Po poprawie")).toBeVisible();
+  await expect(dialog.locator(".grade-comparison svg")).toBeVisible();
+  await expect(dialog.locator("dl")).toContainText("16");
+  await dialog.screenshot({ path: "artifacts/grade-correction.png" });
 });

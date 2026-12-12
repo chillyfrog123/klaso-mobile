@@ -1438,3 +1438,61 @@ dd {
     backdrop-filter: none;
   }
 }
+
+.grade-single,
+.grade-stack {
+  position: relative;
+  padding: 0;
+}
+.grade-stack {
+  padding-left: 18px;
+}
+.grade-stack .grade-back {
+  position: absolute;
+  left: 1px;
+  max-width: 100%;
+  transform: rotate(-9deg) scale(0.92);
+  transform-origin: center;
+  justify-content: flex-start;
+  padding-left: 3px;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.grade-stack .grade:last-child {
+  box-shadow: -2px 1px 5px #14253e29;
+}
+.grade-comparison {
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  gap: 16px;
+  overflow-x: auto;
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 20px;
+  background: rgba(var(--accent-rgb), 0.07);
+  color: var(--accent);
+}
+.grade-comparison > div {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: max-content;
+  font-size: 12px;
+  font-weight: 600;
+}
+.grade-comparison > svg {
+  flex: none;
+  margin-bottom: 22px;
+}
+.grade-comparison > div:not(:last-child) {
+  color: var(--muted);
+}
+.grade-comparison .grade {
+  min-width: 56px;
+  min-height: 56px;
+  font-size: 23px;
+}
+.grade-comparison > div:last-child .grade {
+  box-shadow: 0 0 0 2px var(--accent), 0 5px 12px rgba(var(--accent-rgb), 0.18);
+}

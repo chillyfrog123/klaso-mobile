@@ -61,6 +61,8 @@ impl Section {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Grade {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub previous_id: String,
     #[serde(default)]
     pub id: String,
     pub subject: String,
@@ -604,6 +606,7 @@ mod tests {
     use serde_json::json;
     fn sample(value: &str, weight: Option<f64>, semester: &str) -> Grade {
         Grade {
+            previous_id: String::new(),
             id: String::new(),
             subject: "Matematyka".into(),
             value: value.into(),

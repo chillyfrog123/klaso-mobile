@@ -60,6 +60,7 @@ import {
   type AttendanceOrder,
   RequestGate,
   gradeKeys,
+  gradeStacks,
   gradesThisWeek,
   mergeArchive,
 } from "./model";
@@ -253,6 +254,7 @@ function App() {
   const [detailBusy, setDetailBusy] = useState(false);
   const [sheet, setSheet] = useState<{
     grade?: Grade;
+    history?: Grade[];
     lesson?: Lesson;
     attendance?: Attendance;
     event?: CalendarEvent;
@@ -1002,6 +1004,7 @@ function App() {
         ? weeklyRows
         : semesterRows.filter((g) => gradeView === "all" || isNew(g));
     const newCount = semesterRows.filter(isNew).length;
+    const stacks = gradeStacks(semesterRows, rows);
     const subjects = [...new Set(rows.map((g) => g.subject))].sort();
     return (
       <>
@@ -1095,23 +1098,34 @@ function App() {
                 </span>
               </div>
               <div className="grade-row">
-                {rows
-                  .filter((g) => g.subject === subject)
-                  .map((g, i) => (
-                    <button
-                      key={i}
-                      className={
-                        "grade " + band(g.value) + (isNew(g) ? " is-new" : "")
-                      }
-                      aria-label={`${subject} ${g.value}${isNew(g) ? " · " + t("newGrade") : ""} · ${t("details")}`}
-                      onClick={() => setSheet({ grade: g })}
-                    >
-                      {g.value}
-                      {isNew(g) && (
-                        <span className="grade-new-dot" aria-hidden="true" />
-                      )}
-                    </button>
-                  ))}
+                {stacks
+                  .filter(({ grade }) => grade.subject === subject)
+                  .map(({ grade, history }, i) => {
+                    const previous = history.at(-2);
+                    const fresh = history.some(isNew);
+                    const label = previous
+                      ? t("correction") + " " + history.map((g) => g.value).join(" → ")
+                      : grade.value;
+                    return (
+                      <button
+                        key={grade.id || i}
+                        className={previous ? "grade-stack" : "grade-single"}
+                        aria-label={`${subject} ${label}${fresh ? " · " + t("newGrade") : ""} · ${t("details")}`}
+                        aria-haspopup="dialog"
+                        onClick={() => setSheet({ grade, history })}
+                      >
+                        {previous && (
+                          <span className={"grade grade-back " + band(previous.value)} aria-hidden="true">
+                            {previous.value}
+                          </span>
+                        )}
+                        <span className={"grade " + band(grade.value) + (fresh ? " is-new" : "")}>
+                          {grade.value}
+                          {fresh && <span className="grade-new-dot" aria-hidden="true" />}
+                        </span>
+                      </button>
+                    );
+                  })}
               </div>
             </article>
           ))}
@@ -1912,13 +1926,30 @@ function App() {
         </button>
         {sheet?.grade && (
           <>
-            <span className="eyebrow">{t("gradeDetails")}</span>
+            <span className="eyebrow">
+              {t(sheet.history && sheet.history.length > 1 ? "correction" : "gradeDetails")}
+            </span>
             <div className="sheet-title">
-              <span className={"grade " + band(sheet.grade.value)}>
-                {sheet.grade.value}
-              </span>
+              {sheet.history?.length === 1 && (
+                <span className={"grade " + band(sheet.grade.value)}>
+                  {sheet.grade.value}
+                </span>
+              )}
               <h2>{sheet.grade.subject}</h2>
             </div>
+            {sheet.history && sheet.history.length > 1 && (
+              <div className="grade-comparison">
+                {sheet.history.map((item, index) => (
+                  <React.Fragment key={item.id || index}>
+                    {index > 0 && <ArrowRight aria-hidden="true" size={24} />}
+                    <div>
+                      <span className={"grade " + band(item.value)}>{item.value}</span>
+                      {t(item === sheet.grade ? "correctedGrade" : "previousGrade")}
+                    </div>
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
             <dl>
               {(
                 [

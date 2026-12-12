@@ -4,6 +4,7 @@ export type Tab =
   "Timetable" | "Grades" | "Attendance" | "Messages" | "Profile";
 export type Section = Exclude<Tab, "Profile"> | "Notices" | "Calendar";
 export type Grade = {
+  previous_id?: string;
   id?: string;
   subject: string;
   value: string;
@@ -217,6 +218,32 @@ export type Account = {
   authenticated?: boolean;
 };
 export const emptyArchive = (): Archive => ({ snapshots: {}, details: {} });
+// Resolve history before applying date/activity filters so an older mark
+// remains available in the details of a newly received correction.
+export function gradeStacks(semester: Grade[], visible: Grade[]) {
+  const byId = new Map(semester.filter((g) => g.id).map((g) => [g.id, g]));
+  const covered = new Set<Grade>();
+  const stacks = visible.map((grade) => {
+    const history = [grade];
+    let current = grade;
+    while (current.previous_id) {
+      const previous = byId.get(current.previous_id);
+      if (
+        !previous ||
+        previous.subject !== grade.subject ||
+        previous.semester !== grade.semester
+      )
+        break;
+      if (history.includes(previous)) return { grade, history: [grade] };
+      history.unshift(previous);
+      current = previous;
+    }
+    for (const old of history.slice(0, -1)) covered.add(old);
+    return { grade, history };
+  });
+  return stacks.filter(({ grade }) => !covered.has(grade));
+}
+
 // Keep this fallback identical to SchoolChanges.gradeKeys on Android. Occurrence
 // indices retain identical grades when older servers omit their stable IDs.
 export function gradeKeys(items: Grade[]) {

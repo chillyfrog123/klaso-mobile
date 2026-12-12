@@ -8,6 +8,7 @@ import {
   RequestGate,
   keyFor,
   gradeKeys,
+  gradeStacks,
   mergeArchive,
   gradesThisWeek,
   lessonCards,
@@ -269,4 +270,40 @@ it("classifies Librus abbreviated attendance labels from live data", () => {
   expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 uspr.", false))).toBe(2);
   expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 (uspr.)", false))).toBe(2);
   expect(attendanceType(entry("A", "Nieobecno\u015b\u0107 nieuspr.", false))).toBe(1);
+});
+
+describe("grade corrections", () => {
+  const original: Grade = {
+    id: "a",
+    subject: "Math",
+    semester: "1",
+    value: "2",
+    category: "Quiz",
+    teacher: "Teacher",
+    date: "2026-11-10",
+    numeric: 2,
+    counts: true,
+    weight: 1,
+  };
+  const retry = { ...original, id: "b", previous_id: "a", value: "3" };
+  const latest = { ...retry, id: "c", previous_id: "b", value: "5" };
+
+  it("orders multiple corrections by link regardless of response order", () => {
+    const rows = [retry, latest, original];
+    expect(gradeStacks(rows, rows)).toEqual([
+      { grade: latest, history: [original, retry, latest] },
+    ]);
+  });
+
+  it("keeps missing, unrelated and cyclic grades visible separately", () => {
+    const rows = [
+      retry,
+      { ...original, previous_id: "b" },
+      { ...latest, subject: "Music" },
+      { ...latest, id: "d", previous_id: "missing" },
+    ];
+    expect(gradeStacks(rows, rows)).toEqual(
+      rows.map((grade) => ({ grade, history: [grade] })),
+    );
+  });
 });

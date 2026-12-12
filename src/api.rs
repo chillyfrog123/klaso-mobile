@@ -647,6 +647,7 @@ impl Session {
                             .iter()
                             .find(|c| data::text(c, "Id") == data::text(&v["Category"], "Id"));
                         Grade {
+                            previous_id: data::text(&v["Improvement"], "Id"),
                             id: data::text(v, "Id"),
                             subject: data::resolve(
                                 &v["Subject"],
