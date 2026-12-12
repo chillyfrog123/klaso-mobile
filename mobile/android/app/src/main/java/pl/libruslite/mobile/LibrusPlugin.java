@@ -1,6 +1,7 @@
 package pl.libruslite.mobile;
 
 import android.Manifest;
+import androidx.browser.customtabs.CustomTabsIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -332,6 +333,44 @@ public class LibrusPlugin extends Plugin {
         storage.write("account:" + owner, next.toString()); archive = next;
         return new JSObject().put("message", message);
     }); }
+    @PluginMethod public void directory(PluginCall call) { run(call, () -> {
+        requireOwner(call);
+        JSONObject result = request(command("directory").put("group", call.getString("group", "")));
+        return new JSObject().put("options", result.getJSONArray("options"));
+    }); }
+    @PluginMethod public void sendMessage(PluginCall call) { run(call, () -> {
+        requireOwner(call);
+        request(command("send").put("ids", call.getArray("ids"))
+            .put("subject", call.getString("subject")).put("body", call.getString("body")));
+        return new JSObject();
+    }); }
+    @PluginMethod public void openAttachment(PluginCall call) {
+        worker.execute(() -> {
+            try {
+                requireOwner(call);
+                // Resolve on demand. Keep single-use download URLs out of the archive and WebView.
+                JSONObject result = request(command("attachment").put("id", call.getString("id"))
+                    .put("file", call.getString("file")));
+                openTab(call, result.getString("url"));
+            } catch (BridgeError error) { call.reject(error.getMessage()); }
+            catch (Exception ignored) { call.reject("requestFailed"); }
+        });
+    }
+    @PluginMethod public void openLink(PluginCall call) { openTab(call, call.getString("url", "")); }
+    private void openTab(PluginCall call, String url) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                Uri uri = Uri.parse(url);
+                if (!("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))
+                        || uri.getHost() == null || uri.getHost().isEmpty() || uri.getUserInfo() != null) {
+                    call.reject("requestFailed");
+                    return;
+                }
+                new CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(getActivity(), uri);
+                call.resolve();
+            } catch (Exception ignored) { call.reject("requestFailed"); }
+        });
+    }
     @PluginMethod public void language(PluginCall call) { run(call, () -> {
         String language = call.getString("language", "en");
         request(command("language").put("language", language));

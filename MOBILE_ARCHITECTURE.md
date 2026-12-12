@@ -12,6 +12,10 @@ The shared code still controls the state-bearing OAuth bootstrap, manual redirec
 
 `LibrusPlugin.java` is a local Capacitor plugin. It executes every account operation, Rust request and encrypted write on one serial worker. Rust performs HTTPS requests through JNI; there is no localhost HTTP server, browser cookie store or JS fetch to Librus. Session credentials stay in the original zeroizing Rust credential type; framework/JNI strings may temporarily copy them. No credentials, tokens, cookies or message bodies are logged. Capacitor bridge logging is disabled.
 
+The signed-in inbox loads staff groups and recipients on demand. The composer keeps drafts in memory and addresses recipients by their Wiadomości account IDs. Before sending, Rust checks the messaging session with a read that allows renewal. The send request itself is never retried automatically. If Librus does not confirm delivery, the composer keeps the draft and prompts the user to check Sent.
+
+The reader renders plain text and HTTP(S) links, preserving Librus redirect destinations. For attachments, only the file ID and name are cached with the message. Tapping the file requests a fresh HTTPS URL on sandbox.librus.pl. Android opens links and download pages in a browser Custom Tab without passing the app's session cookies. Browser history and downloaded files are managed by the browser.
+
 The native session is restored lazily with `Session::deferred`. Startup reads the encrypted snapshot before automatic refresh. A data request can trigger renewal, and the original request is retried once by the original Rust API. School monitoring can request fresh data on startup/resume, on a foreground timer, or through Android WorkManager as described below. UI errors expose translated stable codes instead of raw server bodies/URLs. Required-action errors, including those wrapped by renewal context, link to the official website; CAPTCHA is never automated.
 
 ## Secure storage and cache consistency

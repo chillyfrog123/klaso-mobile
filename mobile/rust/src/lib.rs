@@ -9,6 +9,7 @@ pub mod data;
 pub mod demo;
 #[path = "../../../src/i18n.rs"]
 pub mod i18n;
+mod messages;
 pub mod vault {
     use serde::{Deserialize, Serialize};
     use zeroize::Zeroize;
@@ -126,12 +127,9 @@ pub fn dispatch(request: Value) -> Result<Value> {
             }
             Ok(enrich(payload))
         }
-        "detail" => Ok(serde_json::to_value(
-            session
-                .as_ref()
-                .context("Sign in required")?
-                .message_detail(s("id"))?,
-        )?),
+        "detail" | "directory" | "send" | "attachment" => {
+            messages::dispatch(session.as_ref().context("Sign in required")?, &request)
+        }
         _ => bail!("Unknown operation"),
     }
 }

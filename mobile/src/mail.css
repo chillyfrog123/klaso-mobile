@@ -1,0 +1,99 @@
+.compose-button {
+  margin: 12px 0 0;
+  border-radius: 22px;
+}
+dialog.composer {
+  color: inherit;
+  width: min(94vw, 540px);
+  max-height: 88dvh;
+  padding: 16px;
+  overscroll-behavior: contain;
+}
+.composer::backdrop {
+  background: #0d1e3866;
+}
+.compose-title,
+.mail-chips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.compose-title h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.composer fieldset,
+.composer label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+.composer fieldset {
+  margin-top: 12px;
+  gap: 12px;
+}
+.composer :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px;
+  font: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--md-surface, white);
+}
+.composer textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+.staff-list {
+  max-height: 18dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.staff-list label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.staff-list input {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.mail-chips {
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: 5px;
+}
+.mail-chips button {
+  background: rgba(var(--accent-rgb), 0.1);
+  color: var(--accent);
+  padding: 6px 12px;
+  overflow-wrap: anywhere;
+}
+.mail-chips button,
+.composer .primary {
+  border-radius: 24px;
+}
+.mail-file,
+.message-body a {
+  overflow-wrap: anywhere;
+  color: var(--accent);
+}
+.mail-file {
+  display: flex;
+  text-align: left;
+  max-width: 100%;
+}

@@ -1,3 +1,4 @@
+import { Composer, MessageContent } from "./Mail";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { App as NativeApp } from "@capacitor/app";
@@ -456,6 +457,14 @@ function App() {
   }, [sheet]);
   const backRef = useRef<() => boolean>(() => false);
   backRef.current = () => {
+    const composer = document.querySelector<HTMLDialogElement>(
+      "dialog.composer[open]",
+    );
+    if (composer) {
+      if (composer.requestClose) composer.requestClose();
+      else composer.querySelector("button")?.click();
+      return true;
+    }
     const choice = document.querySelector<HTMLDialogElement>(
       "dialog.choice[open]",
     );
@@ -692,29 +701,12 @@ function App() {
           <p className="muted">{date(reading.date, true)}</p>
           {detailBusy && <p role="status">{t("loading")}</p>}
           {status(detailError)}
-          <div className="message-body">{reading.content}</div>
-          <div className="attachment-box">
-            <h3>
-              <Paperclip size={18} />
-              {t("attachments")}
-            </h3>
-            {reading.attachments.length ? (
-              reading.attachments.map((a, i) => <p key={i}>{a}</p>)
-            ) : (
-              <p>
-                {t(reading.has_files ? "attachmentUnknown" : "noAttachments")}
-              </p>
-            )}
-            {(reading.has_files || reading.attachments.length > 0) && (
-              <>
-                <p className="muted">{t("attachmentHint")}</p>
-                <button className="text-button" onClick={() => void official()}>
-                  {t("official")}
-                  <ArrowUpRight size={16} />
-                </button>
-              </>
-            )}
-          </div>
+          <MessageContent
+            key={reading.id}
+            message={reading}
+            owner={account?.session && !demo ? account.owner : undefined}
+            t={t}
+          />
         </>
       ) : (
         <div className="empty">
@@ -1370,6 +1362,9 @@ function App() {
             {t("Notices")}
           </button>
         </div>
+        {inbox && !reading && account?.session && !demo && (
+          <Composer key={account.owner} owner={account.owner} t={t} />
+        )}
         <label className="search-box">
           <Search size={19} />
           <span className="sr-only">
