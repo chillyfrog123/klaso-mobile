@@ -1445,21 +1445,23 @@ dd {
   padding: 0;
 }
 .grade-stack {
-  padding-left: 18px;
+  padding: 0 2px 0 24px;
+  isolation: isolate;
 }
 .grade-stack .grade-back {
   position: absolute;
-  left: 1px;
-  max-width: 100%;
-  transform: rotate(-9deg) scale(0.92);
-  transform-origin: center;
-  justify-content: flex-start;
-  padding-left: 3px;
+  left: 0;
+  width: 44px;
+  padding: 0 25px 0 0;
   font-size: 13px;
-  box-shadow: inset 0 0 0 1px currentColor;
+  transform: rotate(-13deg) scale(0.91);
 }
 .grade-stack .grade:last-child {
-  box-shadow: -2px 1px 5px #14253e29;
+  transform: rotate(9deg) scale(0.95);
+  box-shadow: 0 0 0 1px #ffffff42, -2px 2px 5px #14253e30;
+}
+.grade-stack .grade.is-new {
+  outline-offset: 0;
 }
 .grade-comparison {
   display: flex;
