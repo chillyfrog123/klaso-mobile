@@ -1,0 +1,9 @@
+Klaso is an unofficial Android client for Librus Synergia. Live school data requires a Librus Synergia account. You can try the offline demo with fictional data before signing in.
+
+• See lessons, substitutions, cancellations and school events.
+• Review grades, averages and attendance.
+• Read messages and school notices.
+• Enable notifications for new grades, messages and timetable changes.
+• Switch between saved accounts and view encrypted cached data offline.
+
+Klaso sends login details directly to Librus. It has no ads or analytics. Check for updates opens the latest release notes on GitHub. Install updates through F-Droid.

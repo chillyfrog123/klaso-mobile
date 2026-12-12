@@ -1,0 +1,9 @@
+Klaso to nieoficjalna aplikacja na Androida do obsługi dziennika Librus Synergia. Dostęp do danych szkolnych wymaga konta w tym serwisie. Przed zalogowaniem możesz wypróbować wersję demonstracyjną z fikcyjnymi danymi bez połączenia z internetem.
+
+• Sprawdzaj plan lekcji, zastępstwa, odwołane zajęcia i wydarzenia szkolne.
+• Przeglądaj oceny, średnie i frekwencję.
+• Czytaj wiadomości i ogłoszenia.
+• Włącz powiadomienia o nowych ocenach, wiadomościach i zmianach w planie.
+• Przełączaj się między zapisanymi kontami i przeglądaj zaszyfrowane dane offline.
+
+Klaso przesyła dane logowania bezpośrednio do serwisu Librus. Aplikacja nie zawiera reklam ani narzędzi analitycznych. Przycisk „Sprawdź aktualizacje” otwiera opis najnowszego wydania w serwisie GitHub. Aktualizacje instaluj przez F-Droid.

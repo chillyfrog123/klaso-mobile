@@ -26,6 +26,7 @@ try {
     cargo ndk -t arm64-v8a --platform 24 -o ../android/app/src/main/jniLibs build --release --locked @cargoExtra
     Check-Exit 'Rust Android build'
 } finally { Pop-Location }
+node notices.mjs; Check-Exit 'License notices'
 Push-Location android
 try {
     ./gradlew.bat :app:assembleRelease --console=plain @gradleExtra
@@ -33,7 +34,7 @@ try {
 } finally { Pop-Location }
 New-Item -ItemType Directory -Force artifacts | Out-Null
 $versionName = (Select-String -Path 'android/app/build.gradle' -Pattern 'versionName "([^"]+)"').Matches.Groups[1].Value
-$apkPath = "artifacts/klaso-mobile-$versionName-arm64-release.apk"
-Copy-Item -LiteralPath 'android/app/build/outputs/apk/release/app-release.apk' -Destination $apkPath -Force
+$apkPath = "artifacts/klaso-mobile-$versionName-arm64-release-unsigned.apk"
+Copy-Item -LiteralPath 'android/app/build/outputs/apk/release/app-release-unsigned.apk' -Destination $apkPath -Force
 Get-FileHash $apkPath -Algorithm SHA256
 Write-Host "APK: mobile/$apkPath"

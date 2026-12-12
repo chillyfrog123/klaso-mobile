@@ -12,7 +12,6 @@ public class MainActivity extends BridgeActivity {
 
     @Override public void onCreate(Bundle savedInstanceState) {
         registerPlugin(LibrusPlugin.class);
-        registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(TextActionsPlugin.class);
         super.onCreate(savedInstanceState);
     }

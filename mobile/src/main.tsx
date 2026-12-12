@@ -68,12 +68,7 @@ import { SchoolCalendar } from "./SchoolCalendar";
 import { calendarMonths, eventsForLesson, type CalendarEvent, type CalendarView } from "./schoolCalendarModel";
 import { useSchoolCalendar } from "./useSchoolCalendar";
 import { TextSelection, dismissTextSelection } from "./TextSelection";
-import {
-  UpdateSettings,
-  UpdatePrompt,
-  UpdateNotice,
-  useUpdates,
-} from "./Updates";
+import { version } from "../package.json";
 import "./styles.css";
 import "./material.css";
 import "./updates.css";
@@ -174,7 +169,7 @@ function RefreshButton({
   );
 }
 function App() {
-  const updates = useUpdates();
+  const appVersion = version.replace(/\+(\d+)$/, ".$1");
   const [lang, setLang] = useState(preference("language", "en"));
   const [mode, setMode] = useState(preference("theme", "system"));
   const [savedAccounts, setSavedAccounts] = useState<string[]>([]);
@@ -1522,7 +1517,7 @@ function App() {
           <button onClick={() => setAbout(false)}>{t("back")}</button>
           <h2>Klaso Mobile</h2>
           <p>
-            {t("version")} {updates.state.currentVersion}
+            {t("version")} {appVersion}
           </p>
           <section className="privacy">
             <ShieldCheck size={24} />
@@ -1686,7 +1681,17 @@ function App() {
           </div>
         </section>
         <SchoolSettings school={school} t={t} demo={demo} account={account} />
-        <UpdateSettings updates={updates} t={t} />
+        <section className="card settings" aria-label={t("appUpdates")}>
+          <h2>{t("appUpdates")}</h2>
+          <p className="muted">{t("version")} {appVersion}</p>
+          <p>{t("releaseHint")}</p>
+          <button
+            className="wide secondary"
+            onClick={() => window.location.assign("https://github.com/chillyfrog123/klaso-mobile/releases/latest")}
+          >
+            {t("checkUpdates")}
+          </button>
+        </section>
         <button className="wide secondary" onClick={() => void official()}>
           {t("official")}
           <ArrowUpRight size={18} />
@@ -1795,16 +1800,6 @@ function App() {
         </button>
       </header>
       <main key={tab} className="tab-content">
-        {tab !== "Profile" && (
-          <UpdateNotice
-            updates={updates}
-            t={t}
-            onManage={() => {
-              setAbout(false);
-              setTab("Profile");
-            }}
-          />
-        )}
         {demo && (
           <div className="demo-banner">
             <WifiOff size={15} />
@@ -1889,7 +1884,6 @@ function App() {
           ))}
         </div>
       </dialog>
-      <UpdatePrompt updates={updates} t={t} />
       <TextSelection t={t} />
       <dialog
         ref={dialog}

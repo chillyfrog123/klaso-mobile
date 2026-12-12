@@ -70,7 +70,7 @@ final class SchoolNotifications {
             .putExtra(EXTRA_SECTION, section).putExtra(EXTRA_OWNER, owner);
         PendingIntent content = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         android.app.Notification publicVersion = new NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_school_notification).setContentTitle("Klaso Mobile")
+            .setSmallIcon(R.drawable.ic_school_notification).setContentTitle(context.getString(R.string.app_name))
             .setContentText(polish ? "Nowe informacje ze szkoły" : "New school information").build();
         android.app.Notification notification = new NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_school_notification).setContentTitle(title).setContentText(body)

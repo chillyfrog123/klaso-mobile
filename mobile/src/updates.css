@@ -47,31 +47,6 @@
   background: var(--md-surface, white);
   transform: translateX(16px);
 }
-.release-notes {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 220px;
-  overflow: auto;
-  margin: 12px 0;
-}
-.app-updates details {
-  margin-bottom: 10px;
-}
-.update-prompt > p {
-  margin: 12px 0;
-  line-height: 1.5;
-}
-.update-actions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-}
-.update-notice {
-  padding: 12px;
-  margin-bottom: 12px;
-}
 .choice::backdrop {
   background: #17263d66;
 }
