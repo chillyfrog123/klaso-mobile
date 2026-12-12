@@ -1473,26 +1473,14 @@ dd {
   background: rgba(var(--accent-rgb), 0.07);
   color: var(--accent);
 }
-.grade-comparison > div {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  min-width: max-content;
-  font-size: 12px;
-  font-weight: 600;
-}
-.grade-comparison > svg {
+.grade-comparison > * {
   flex: none;
-  margin-bottom: 22px;
-}
-.grade-comparison > div:not(:last-child) {
-  color: var(--muted);
 }
 .grade-comparison .grade {
   min-width: 56px;
   min-height: 56px;
   font-size: 23px;
 }
-.grade-comparison > div:last-child .grade {
+.grade-comparison .grade:last-child {
   box-shadow: 0 0 0 2px var(--accent), 0 5px 12px rgba(var(--accent-rgb), 0.18);
 }

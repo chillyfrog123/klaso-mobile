@@ -149,7 +149,7 @@ test("corrections share one button and retain the original outside the week", as
   await stack.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".grade")).toHaveText(["1", "5"]);
-  await expect(dialog.getByText("Po poprawie")).toBeVisible();
+  await expect(dialog.locator(".grade-comparison")).toHaveText("15");
   await expect(dialog.locator(".grade-comparison svg")).toBeVisible();
   await expect(dialog.locator("dl")).toContainText("16");
   await dialog.screenshot({ path: "artifacts/grade-correction.png" });

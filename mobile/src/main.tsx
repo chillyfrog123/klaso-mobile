@@ -1942,10 +1942,13 @@ function App() {
                 {sheet.history.map((item, index) => (
                   <React.Fragment key={item.id || index}>
                     {index > 0 && <ArrowRight aria-hidden="true" size={24} />}
-                    <div>
-                      <span className={"grade " + band(item.value)}>{item.value}</span>
-                      {t(item === sheet.grade ? "correctedGrade" : "previousGrade")}
-                    </div>
+                    <span
+                      className={"grade " + band(item.value)}
+                      role="img"
+                      aria-label={`${t(item === sheet.grade ? "correctedGrade" : "previousGrade")} ${item.value}`}
+                    >
+                      {item.value}
+                    </span>
                   </React.Fragment>
                 ))}
               </div>
